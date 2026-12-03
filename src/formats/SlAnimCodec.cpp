@@ -1,6 +1,7 @@
 #include "SlAnimCodec.h"
 #include <cmath>
 #include <cstring>
+#include <utility>
 namespace uac { namespace {
 class Reader {
 public: explicit Reader(const std::vector<std::uint8_t>& b):b_(b){}
@@ -11,7 +12,7 @@ bool i32(std::int32_t& v){std::uint32_t x;if(!u32(x))return false;std::memcpy(&v
 bool f32(float& v){std::uint32_t x;if(!u32(x))return false;std::memcpy(&v,&x,4);return std::isfinite(v);}
 bool str(std::string& s,std::size_t max){auto b=p_;while(p_<b_.size()&&b_[p_]!=0&&p_-b<=max)++p_;if(p_>=b_.size()||p_-b>max)return false;s.assign(reinterpret_cast<const char*>(b_.data()+b),p_-b);++p_;return true;}
 bool fixed(std::string& s){if(!need(16))return false;auto q=p_;std::size_t n=0;while(n<16&&b_[q+n])++n;s.assign(reinterpret_cast<const char*>(b_.data()+q),n);p_+=16;return true;}
-bool vec(Vec3& v){return f32(reinterpret_cast<float&>(v.x))&&f32(reinterpret_cast<float&>(v.y))&&f32(reinterpret_cast<float&>(v.z));}
+bool vec(Vec3& v){float x=0,y=0,z=0;if(!f32(x)||!f32(y)||!f32(z))return false;v={x,y,z};return true;}
 bool done()const{return p_==b_.size();}
 private:bool need(std::size_t n)const{return n<=b_.size()-p_;}const std::vector<std::uint8_t>& b_;std::size_t p_{0};};
 class Writer { public:explicit Writer(std::vector<std::uint8_t>& b):b_(b){} void u8(std::uint8_t v){b_.push_back(v);} void u16(std::uint16_t v){u8(v&255);u8(v>>8);} void u32(std::uint32_t v){u8(v&255);u8((v>>8)&255);u8((v>>16)&255);u8(v>>24);} void i32(std::int32_t v){std::uint32_t x;std::memcpy(&x,&v,4);u32(x);} void f32(float v){std::uint32_t x;std::memcpy(&x,&v,4);u32(x);} void str(const std::string& s){b_.insert(b_.end(),s.begin(),s.end());u8(0);} void fixed(const std::string& s){auto n=s.size()<15?s.size():15;b_.insert(b_.end(),s.begin(),s.begin()+n);for(std::size_t i=n;i<16;++i)u8(0);} void vec(const Vec3& v){f32(static_cast<float>(v.x));f32(static_cast<float>(v.y));f32(static_cast<float>(v.z));} private:std::vector<std::uint8_t>& b_;};
