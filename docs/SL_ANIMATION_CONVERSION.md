@@ -74,3 +74,8 @@ Helper functions decode SL U16 key times to seconds, rotation triples to the vie
 
 
 UAF validation now checks native SL animation duration, loop ranges, ease durations, duplicate/empty joint names, constraint chain length and finite constraint values. It deliberately does not enforce viewer-specific priority/hand-pose/joint-name enums until a versioned avatar compatibility profile is supplied.
+
+
+## Native skeleton channel binding
+
+The converter now provides an exact, case-sensitive binding stage from each native `.anim` joint channel name to the built-in SL skeleton's stable UAF joint ID. It rejects ambiguous duplicate skeleton names and duplicate animation channels. Channels not present in the selected skeleton are retained in the native animation model and listed as unmatched; the binder never guesses aliases or silently remaps names. This is the safe foundation for later animation preview, Bento compatibility reporting and explicit cross-rig retargeting.
