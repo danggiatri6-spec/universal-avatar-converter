@@ -1,4 +1,6 @@
 #include "core/AvatarValidation.h"
+#include "conversion/ConversionReport.h"
+#include "formats/FormatAdapter.h"
 
 #include <cassert>
 #include <iostream>
@@ -28,6 +30,20 @@ int main() {
     issues = validateAvatarDocument(document);
     assert(!issues.empty());
     assert(issues.front().code == "UAF012");
+
+    ConversionReport report;
+    report.findings.push_back({ConversionDisposition::Preserved, "geometry", "meshes[0]", "meshes[0]", "Geometry retained."});
+    report.findings.push_back({ConversionDisposition::Approximated, "material", "materials[0]", "materials[0]", "Shader graph simplified."});
+    assert(report.hasLosses());
+    assert(report.count(ConversionDisposition::Preserved) == 1);
+    assert(report.count(ConversionDisposition::Approximated) == 1);
+
+    FormatDescriptor descriptor;
+    descriptor.id = "gltf";
+    descriptor.name = "glTF 2.0";
+    descriptor.extensions = {".gltf", ".glb"};
+    descriptor.features.push_back({"skin", FeatureSupport::Full, FeatureSupport::Full, "Core skin support."});
+    assert(descriptor.features.front().importSupport == FeatureSupport::Full);
 
     std::cout << "UAF core tests passed\n";
     return 0;
