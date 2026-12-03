@@ -11,7 +11,19 @@
 
 Acceptance: clean CMake configure/build and passing core tests on Windows and Linux.
 
-## Phase 1 — Second Life animation conversion (highest priority)\n\n- [x] Implement bounded SL/OpenSim .anim 1.0 binary reader/writer with parse-write-parse tests.\n- [x] Model SL animation metadata: duration, loop range/flag, ease-in/out, emote/hand pose, base priority and per-joint priority.\n- [x] Preserve raw quantized per-joint rotation and position key streams; quaternion reconstruction/dequantization helpers remain pending.\n- [x] Preserve native constraint/IK records structurally; semantic validation remains pending.\n- [ ] Import/export BVH as an intermediate interchange path with explicit SL skeleton mapping and rest-pose handling.\n- [ ] Add golden fixtures from legally usable sample animations and byte-level round-trip tests.\n- [ ] Add conversion reports for unsupported Bento joints, constraints, root translation and target-format losses.\n\nAcceptance: known .anim fixtures decode correctly; SL metadata and per-joint channels survive UAF round trips; output .anim is structurally validated and size/length limits are checked.\n\n## Phase 2 — glTF / GLB round trip
+## Phase 1 — Second Life animation conversion (highest priority)
+
+- [x] Implement bounded SL/OpenSim .anim 1.0 binary reader/writer with parse-write-parse tests.
+- [x] Model SL animation metadata: duration, loop range/flag, ease-in/out, emote/hand pose, base priority and per-joint priority.
+- [x] Preserve raw quantized per-joint rotation and position key streams; quaternion reconstruction/dequantization helpers remain pending.
+- [x] Preserve native constraint/IK records structurally; semantic validation remains pending.
+- [ ] Import/export BVH as an intermediate interchange path with explicit SL skeleton mapping and rest-pose handling.
+- [ ] Add golden fixtures from legally usable sample animations and byte-level round-trip tests.
+- [ ] Add conversion reports for unsupported Bento joints, constraints, root translation and target-format losses.
+
+Acceptance: known .anim fixtures decode correctly; SL metadata and per-joint channels survive UAF round trips; output .anim is structurally validated and size/length limits are checked.
+
+## Phase 2 — glTF / GLB round trip
 
 - [x] Integrate cgltf 1.15 under its MIT license.
 - [x] Import triangle-list geometry, normals, tangents, indices and TEXCOORD_n sets.
