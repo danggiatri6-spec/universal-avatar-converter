@@ -330,8 +330,7 @@ int main() {
         "HIERARCHY ROOT Hips { OFFSET 0 0 0 CHANNELS 3 Zrotation Xrotation Yrotation "
         "JOINT Spine { OFFSET 0 10 0 CHANNELS 3 Zrotation Xrotation Yrotation "
         "JOINT Head { OFFSET 0 10 0 CHANNELS 3 Zrotation Xrotation Yrotation } } } "
-        "MOTION Frames: 1 Frame Time: 0.0333333 0 0 0 0 0 0 0 0");
-    if (!bvhForMapping.success) std::cerr << "BVH mapping fixture parse error: " << bvhForMapping.error << "\\n";
+        "MOTION Frames: 1 Frame Time: 0.0333333 0 0 0 0 0 0 0 0 0");
     assert(bvhForMapping.success);
     const auto slMappingProfile = makeBvhToSlClassicMappingProfile();
     const auto mappedBvhClip = mapAnimationClipJoints(
