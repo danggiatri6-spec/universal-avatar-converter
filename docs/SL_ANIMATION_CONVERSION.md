@@ -71,3 +71,6 @@ The `.anim` codec is exposed through a native `SlAnimAdapter` implementing the c
 ## Quantized key interpretation
 
 Helper functions decode SL U16 key times to seconds, rotation triples to the viewer's compressed quaternion representation (x/y/z plus reconstructed non-negative w), and position triples over the viewer's ±5 meter quantization range. Raw U16 triplets remain authoritative for exact re-export. Quantized times can collide; the Viewer stores decoded keys in a time-keyed map, so later duplicate timestamps replace earlier values during playback. The codec preserves duplicates in file order; future conversion-to-track code must make this last-key-wins behavior explicit.
+
+
+UAF validation now checks native SL animation duration, loop ranges, ease durations, duplicate/empty joint names, constraint chain length and finite constraint values. It deliberately does not enforce viewer-specific priority/hand-pose/joint-name enums until a versioned avatar compatibility profile is supplied.
