@@ -397,6 +397,22 @@ int main() {
     const auto badBvh = parseBvhText("HIERARCHY ROOT Broken { OFFSET 0 0 0 CHANNELS 1 Xrotation } MOTION Frames: 1 Frame Time: 0.1");
     assert(!badBvh.success);
 
+    const auto duplicateBvh = parseBvhText(
+        "HIERARCHY ROOT Hips { OFFSET 0 0 0 CHANNELS 0 "
+        "JOINT Arm { OFFSET 0 1 0 CHANNELS 0 } "
+        "JOINT Arm { OFFSET 0 -1 0 CHANNELS 0 } } "
+        "MOTION Frames: 0 Frame Time: 0.0333333");
+    assert(!duplicateBvh.success);
+    BvhImportOptions tightJointLimit;
+    tightJointLimit.maxJoints = 2;
+    assert(!parseBvhText(bvhFixture, tightJointLimit).success);
+    BvhImportOptions tightMotionLimit;
+    tightMotionLimit.maxTotalMotionValues = 2;
+    assert(!parseBvhText(bvhFixture, tightMotionLimit).success);
+    BvhImportOptions tightInputLimit;
+    tightInputLimit.maxInputBytes = 8;
+    assert(!parseBvhText(bvhFixture, tightInputLimit).success);
+
     const auto portableClip = convertSlAnimationToUaf(
         decodedAnimation, slSkeleton, "clip-test", "SL Test Clip");
     assert(portableClip.success);
