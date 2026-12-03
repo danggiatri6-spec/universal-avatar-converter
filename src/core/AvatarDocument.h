@@ -131,6 +131,9 @@ struct AvatarDocument {
     std::vector<Material> materials;
     std::vector<Texture> textures;
     std::vector<Skeleton> skeletons;
+    std::vector<SceneNode> nodes;
+    std::vector<Scene> scenes;
+    std::string activeSceneId;
     std::vector<MorphTarget> morphTargets;
     std::vector<Expression> expressions;
     // Namespaced payloads preserve source-format features not yet represented by UAF.
