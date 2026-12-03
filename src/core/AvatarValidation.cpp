@@ -1,6 +1,8 @@
 #include "AvatarValidation.h"
 
+#include <cmath>
 #include <set>
+#include <unordered_map>
 #include <utility>
 
 namespace uac {
@@ -18,17 +20,83 @@ std::vector<ValidationIssue> validateAvatarDocument(const AvatarDocument& docume
     if (document.unit.empty())
         error("UAF003", "unit", "Unit must be explicit.");
 
+    std::set<std::string> materialIds;
+    for (std::size_t i = 0; i < document.materials.size(); ++i) {
+        const auto& material = document.materials[i];
+        const auto path = "materials[" + std::to_string(i) + "]";
+        if (material.id.empty())
+            error("UAF020", path + ".id", "Material ID is required.");
+        else if (!materialIds.insert(material.id).second)
+            error("UAF021", path + ".id", "Material IDs must be unique.");
+    }
+
+    std::set<std::string> textureIds;
+    for (std::size_t i = 0; i < document.textures.size(); ++i) {
+        const auto& texture = document.textures[i];
+        const auto path = "textures[" + std::to_string(i) + "]";
+        if (texture.id.empty())
+            error("UAF022", path + ".id", "Texture ID is required.");
+        else if (!textureIds.insert(texture.id).second)
+            error("UAF023", path + ".id", "Texture IDs must be unique.");
+        if (texture.width < 0 || texture.height < 0)
+            error("UAF024", path, "Texture dimensions cannot be negative.");
+    }
+
+    std::unordered_map<std::string, std::set<std::string>> jointsBySkeleton;
+    std::set<std::string> skeletonIds;
+    for (std::size_t i = 0; i < document.skeletons.size(); ++i) {
+        const auto& skeleton = document.skeletons[i];
+        const auto path = "skeletons[" + std::to_string(i) + "]";
+        if (skeleton.id.empty())
+            error("UAF030", path + ".id", "Skeleton ID is required.");
+        else if (!skeletonIds.insert(skeleton.id).second)
+            error("UAF031", path + ".id", "Skeleton IDs must be unique.");
+
+        auto& jointIds = jointsBySkeleton[skeleton.id];
+        for (std::size_t j = 0; j < skeleton.joints.size(); ++j) {
+            const auto& joint = skeleton.joints[j];
+            const auto jointPath = path + ".joints[" + std::to_string(j) + "]";
+            if (joint.id.empty())
+                error("UAF032", jointPath + ".id", "Joint ID is required.");
+            else if (!jointIds.insert(joint.id).second)
+                error("UAF033", jointPath + ".id", "Joint IDs must be unique within a skeleton.");
+            if (!joint.localTransform.empty() && joint.localTransform.size() != 16)
+                error("UAF035", jointPath + ".localTransform", "A local transform must contain exactly 16 column-major values.");
+            if (!joint.inverseBindMatrix.empty() && joint.inverseBindMatrix.size() != 16)
+                error("UAF036", jointPath + ".inverseBindMatrix", "An inverse bind matrix must contain exactly 16 column-major values.");
+        }
+        for (std::size_t j = 0; j < skeleton.joints.size(); ++j) {
+            const auto& joint = skeleton.joints[j];
+            if (!joint.parentId.empty() && jointIds.find(joint.parentId) == jointIds.end())
+                error("UAF034", path + ".joints[" + std::to_string(j) + "].parentId", "Joint parent must refer to a joint in the same skeleton.");
+        }
+    }
+
     std::set<std::string> meshIds;
+    std::set<std::string> primitiveIds;
     for (std::size_t i = 0; i < document.meshes.size(); ++i) {
         const auto& mesh = document.meshes[i];
+        const auto meshPath = "meshes[" + std::to_string(i) + "]";
         if (mesh.id.empty())
-            error("UAF010", "meshes[" + std::to_string(i) + "].id", "Mesh ID is required.");
+            error("UAF010", meshPath + ".id", "Mesh ID is required.");
         else if (!meshIds.insert(mesh.id).second)
-            error("UAF011", "meshes[" + std::to_string(i) + "].id", "Mesh IDs must be unique.");
+            error("UAF011", meshPath + ".id", "Mesh IDs must be unique.");
 
         for (std::size_t p = 0; p < mesh.primitives.size(); ++p) {
             const auto& primitive = mesh.primitives[p];
-            const auto path = "meshes[" + std::to_string(i) + "].primitives[" + std::to_string(p) + "]";
+            const auto path = meshPath + ".primitives[" + std::to_string(p) + "]";
+            if (primitive.id.empty())
+                error("UAF015", path + ".id", "Primitive ID is required.");
+            else if (!primitiveIds.insert(primitive.id).second)
+                error("UAF016", path + ".id", "Primitive IDs must be unique across the document.");
+            if (!primitive.materialId.empty() && materialIds.find(primitive.materialId) == materialIds.end())
+                error("UAF017", path + ".materialId", "Material reference does not resolve.");
+            for (const auto& [uvId, coordinates] : primitive.uvSets) {
+                if (uvId.empty())
+                    error("UAF018", path + ".uvSets", "UV set IDs must not be empty.");
+                if (coordinates.size() != primitive.positions.size())
+                    error("UAF019", path + ".uvSets." + uvId, "UV coordinate count must match positions count.");
+            }
             for (auto index : primitive.indices) {
                 if (index >= primitive.positions.size()) {
                     error("UAF012", path + ".indices", "Index references a vertex outside the position array.");
@@ -37,35 +105,65 @@ std::vector<ValidationIssue> validateAvatarDocument(const AvatarDocument& docume
             }
             if (!primitive.normals.empty() && primitive.normals.size() != primitive.positions.size())
                 error("UAF013", path + ".normals", "Normals count must match positions count when present.");
+            if (!primitive.tangents.empty() && primitive.tangents.size() != primitive.positions.size())
+                error("UAF025", path + ".tangents", "Tangents count must match positions count when present.");
             if (!primitive.skinWeights.empty() && primitive.skinWeights.size() != primitive.positions.size())
                 error("UAF014", path + ".skinWeights", "Skin weight entries must match positions count.");
+            if (!primitive.skinWeights.empty()) {
+                const auto skeleton = jointsBySkeleton.find(primitive.skeletonId);
+                if (primitive.skeletonId.empty() || skeleton == jointsBySkeleton.end())
+                    error("UAF026", path + ".skeletonId", "Skinned primitives must reference an existing skeleton.");
+                for (std::size_t v = 0; v < primitive.skinWeights.size(); ++v) {
+                    double sum = 0.0;
+                    for (const auto& influence : primitive.skinWeights[v]) {
+                        if (!std::isfinite(influence.weight) || influence.weight < 0.0)
+                            error("UAF027", path + ".skinWeights[" + std::to_string(v) + "]", "Skin weights must be finite and non-negative.");
+                        sum += influence.weight;
+                        if (skeleton != jointsBySkeleton.end() && skeleton->second.find(influence.jointId) == skeleton->second.end())
+                            error("UAF028", path + ".skinWeights[" + std::to_string(v) + "]", "Skin influence references a joint outside the assigned skeleton.");
+                    }
+                    if (!primitive.skinWeights[v].empty() && sum <= 0.0)
+                        error("UAF029", path + ".skinWeights[" + std::to_string(v) + "]", "A non-empty skin weight set must have a positive total weight.");
+                }
+            }
         }
     }
 
-    std::set<std::string> materialIds;
-    for (const auto& material : document.materials) {
-        if (material.id.empty())
-            error("UAF020", "materials", "Material ID is required.");
-        else if (!materialIds.insert(material.id).second)
-            error("UAF021", "materials", "Material IDs must be unique.");
+    for (std::size_t i = 0; i < document.materials.size(); ++i) {
+        for (const auto& [role, textureId] : document.materials[i].textureByRole) {
+            if (textureIds.find(textureId) == textureIds.end())
+                error("UAF037", "materials[" + std::to_string(i) + "].textureByRole." + role, "Texture reference does not resolve.");
+        }
     }
 
-    std::set<std::string> skeletonIds;
-    for (const auto& skeleton : document.skeletons) {
-        if (skeleton.id.empty())
-            error("UAF030", "skeletons", "Skeleton ID is required.");
-        else if (!skeletonIds.insert(skeleton.id).second)
-            error("UAF031", "skeletons", "Skeleton IDs must be unique.");
-        std::set<std::string> jointIds;
-        for (const auto& joint : skeleton.joints) {
-            if (joint.id.empty())
-                error("UAF032", "skeletons.joints", "Joint ID is required.");
-            else if (!jointIds.insert(joint.id).second)
-                error("UAF033", "skeletons.joints", "Joint IDs must be unique within a skeleton.");
+    std::set<std::string> morphIds;
+    for (std::size_t i = 0; i < document.morphTargets.size(); ++i) {
+        const auto& morph = document.morphTargets[i];
+        const auto path = "morphTargets[" + std::to_string(i) + "]";
+        if (morph.id.empty())
+            error("UAF038", path + ".id", "Morph target ID is required.");
+        else if (!morphIds.insert(morph.id).second)
+            error("UAF039", path + ".id", "Morph target IDs must be unique.");
+        const MeshPrimitive* target = nullptr;
+        for (const auto& mesh : document.meshes)
+            for (const auto& primitive : mesh.primitives)
+                if (primitive.id == morph.meshPrimitiveId) target = &primitive;
+        if (!target)
+            error("UAF040", path + ".meshPrimitiveId", "Morph target primitive reference does not resolve.");
+        else {
+            if (!morph.positionDeltas.empty() && morph.positionDeltas.size() != target->positions.size())
+                error("UAF041", path + ".positionDeltas", "Position delta count must match target vertex count.");
+            if (!morph.normalDeltas.empty() && morph.normalDeltas.size() != target->positions.size())
+                error("UAF042", path + ".normalDeltas", "Normal delta count must match target vertex count.");
         }
-        for (const auto& joint : skeleton.joints) {
-            if (!joint.parentId.empty() && jointIds.find(joint.parentId) == jointIds.end())
-                error("UAF034", "skeletons.joints.parentId", "Joint parent must refer to a joint in the same skeleton.");
+    }
+
+    for (std::size_t i = 0; i < document.expressions.size(); ++i) {
+        for (const auto& [morphId, weight] : document.expressions[i].morphWeights) {
+            if (morphIds.find(morphId) == morphIds.end())
+                error("UAF043", "expressions[" + std::to_string(i) + "].morphWeights." + morphId, "Expression references an unknown morph target.");
+            if (!std::isfinite(weight))
+                error("UAF044", "expressions[" + std::to_string(i) + "].morphWeights." + morphId, "Expression weights must be finite.");
         }
     }
 
