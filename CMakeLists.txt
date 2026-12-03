@@ -18,6 +18,7 @@ add_library(uac_core
     src/formats/SlLlmCodec.cpp
     src/formats/SlLlmAdapter.cpp
     src/formats/SlSkeletonProfile.cpp
+    src/formats/SlAnimSkeletonBinding.cpp
 )
 target_include_directories(uac_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
