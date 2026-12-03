@@ -80,6 +80,23 @@ struct Skeleton {
     std::string bindPoseDescription;
 };
 
+struct SceneNode {
+    std::string id;
+    std::string name;
+    std::string parentId;
+    std::string meshId;
+    std::string skeletonId;
+    // Column-major 4x4 local transform relative to parent.
+    std::vector<double> localTransform;
+    std::map<std::string, std::string> extensions;
+};
+
+struct Scene {
+    std::string id;
+    std::string name;
+    std::vector<std::string> rootNodeIds;
+};
+
 struct MorphTarget {
     std::string id;
     std::string name;
