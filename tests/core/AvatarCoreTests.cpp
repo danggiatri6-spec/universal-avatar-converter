@@ -262,6 +262,10 @@ int main() {
     assert(slAdapter.exportFile(slDocument,slPath.string()).success); AvatarDocument slImported;
     assert(slAdapter.importFile(slPath.string(),slImported).success && slImported.slAnimations.size()==1);
     assert(slImported.slAnimations[0].joints[0].name=="mPelvis"); std::filesystem::remove(slPath);
+    AvatarDocument slValidationDoc; slValidationDoc.id="sl-validation"; slValidationDoc.slAnimations.push_back(sl);
+    assert(validateAvatarDocument(slValidationDoc).empty());
+    slValidationDoc.slAnimations[0].loopOutPoint=sl.duration+1.0f;
+    assert(hasCode(validateAvatarDocument(slValidationDoc),"UAF071"));
     std::cout << "UAF core tests passed\n";
     return 0;
 }
