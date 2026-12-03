@@ -9,7 +9,7 @@ This matrix describes implementation status, not theoretical format capability.
 | VRM 1.0 | Planned | Planned | Separate adapter profile from VRM 0.x |
 | DAZ Studio | Research required | Research required | Native asset/document relationships need dedicated inspection |
 | MakeHuman | Planned | Planned | MHMAT, MHCLO and TARGET are separate concerns |
-| Second Life | Research required | Research required | Permission-aware asset workflows only |
+| Second Life .anim 1.0 | Partial — native binary codec | Partial — native binary codec | Preserves metadata, raw per-joint key streams and constraints; skeleton mapping and full viewer semantic validation remain pending |
 | FBX | Planned | Planned | Evaluate a maintained SDK/library and its license before implementation |
 | OBJ | Planned | Planned | Geometry and UV subset; no native rig or morph support |
 
