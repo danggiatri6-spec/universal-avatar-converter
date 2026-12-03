@@ -100,3 +100,10 @@ This is a first portable projection, not a promise of lossless interchange with 
 A first BVH text importer is available through `BvhAdapter` and `parseBvhText()`. It reads ROOT/JOINT hierarchy, OFFSET values, End Sites, CHANNELS, frame count/time and per-frame channel values. Translation channels are scaled into meters (default input scale: centimeters); Euler rotation channels are composed in declared channel order and stored as normalized quaternions. The importer creates a BVH-native skeleton and UAF animation clip.
 
 Current limits: BVH export is not implemented; automatic mapping to SL's 133-bone skeleton, rest-pose retargeting, coordinate-axis conversion, interpolation metadata and golden real-world BVH fixtures remain future work. The importer deliberately does not claim that a BVH skeleton is already compatible with SL.
+
+
+## BVH to classic SL joint mapping
+
+A versioned explicit mapping profile is available in `SkeletonMapping.h`. It maps common BVH names (Hips, Spine, Chest, Neck, Head, standard left/right arm and leg chains) to exact native classic-SL joint names. `mapAnimationClipJoints()` remaps UAF animation tracks only when both source and target joints exist. Unmapped source channels are reported and omitted from the target-ready clip; missing target joints are separately reported. Duplicate source channels targeting the same target joint/path are rejected.
+
+This is a name/topology mapping stage, not full retargeting. The mapped clip records `rest_pose_correction=not-applied`. Coordinate-axis conversion, rest-pose basis correction, bone-length adaptation and motion-root policy must be implemented and validated against viewer behavior before exporting or applying the clip in SL. A BVH skeleton must not be assumed to match SL simply because its names were mapped.
