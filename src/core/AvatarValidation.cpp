@@ -1,6 +1,7 @@
 #include "AvatarValidation.h"
 
 #include <set>
+#include <utility>
 
 namespace uac {
 
