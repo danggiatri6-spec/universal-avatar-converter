@@ -19,6 +19,7 @@ add_library(uac_core
     src/formats/SlAnimDecodedTracks.cpp
     src/formats/AnimationConversion.cpp
     src/formats/BvhAdapter.cpp
+    src/formats/SkeletonMapping.cpp
 )
 target_include_directories(uac_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 if(UAC_ENABLE_GLTF)
