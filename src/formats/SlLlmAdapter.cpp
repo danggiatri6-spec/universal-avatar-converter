@@ -54,13 +54,18 @@ AdapterResult SlLlmAdapter::importFile(const std::string& path, AvatarDocument& 
         target.id = "sl-morph-" + std::to_string(i);
         target.name = source.morphs[i].name;
         target.meshPrimitiveId = "sl-mesh-primitive";
-        target.positionDeltas.reserve(source.morphs[i].vertices.size());
-        target.normalDeltas.reserve(source.morphs[i].vertices.size());
-        // The native sparse records are preserved verbatim in the extension below;
-        // UAF's dense morph arrays are populated only when their semantics are confirmed.
+        target.positionDeltas.resize(source.positions.size());
+        target.normalDeltas.resize(source.positions.size());
+        // LLM morph records are sparse and identify their affected base vertex.
+        // Expand to UAF's dense per-vertex arrays without changing the source values.
         for (const auto& v : source.morphs[i].vertices) {
-            target.positionDeltas.push_back(v.coordinate);
-            target.normalDeltas.push_back(v.normal);
+            if (v.vertexIndex >= source.positions.size()) {
+                AdapterResult failed;
+                failed.error = "LLM morph vertex index is outside the base mesh.";
+                return failed;
+            }
+            target.positionDeltas[v.vertexIndex] = v.coordinate;
+            target.normalDeltas[v.vertexIndex] = v.normal;
         }
         candidate.morphTargets.push_back(std::move(target));
     }
