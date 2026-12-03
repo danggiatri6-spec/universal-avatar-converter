@@ -39,4 +39,20 @@ The upstream viewer stores its classic base geometry in legacy `.llm` files, inc
 
 CMake copies `resources/sl` to the build output's `resources/sl` directory and installs the same resource directory. The desktop application's runtime profile loader will be implemented alongside the XML/.llm resource readers.
 
-\n## First .llm decoder milestone\n\nA bounded decoder is now available in `src/formats/SlLlmCodec.*`. It reads the official base-mesh layout: transform metadata, positions, normals, binormals, primary UVs, optional detail UVs, packed skin-weight floats, triangle faces, joint names, sparse morph vertex records, the End Morphs marker, and optional vertex remaps. Parsing is transactional and rejects malformed counts, non-finite floats, invalid indices, truncated data, unexpected trailing bytes, and files larger than 64 MiB.\n\nThe packed skin-weight float values are intentionally preserved verbatim. SL encodes a joint-index/interpolation pair in the integer/fractional portions and resolves indices through an expanded joint list; converting them to ordinary glTF weights before that mapping is implemented would be incorrect. The current decoder handles base meshes only; LOD files and mapping packed weights to the skeleton remain follow-up work.\n
+
+## First .llm decoder milestone
+
+A bounded decoder is now available in `src/formats/SlLlmCodec.*`. It reads the official base-mesh layout: transform metadata, positions, normals, binormals, primary UVs, optional detail UVs, packed skin-weight floats, triangle faces, joint names, sparse morph vertex records, the End Morphs marker, and optional vertex remaps. Parsing is transactional and rejects malformed counts, non-finite floats, invalid indices, truncated data, unexpected trailing bytes, and files larger than 64 MiB.
+
+The packed skin-weight float values are intentionally preserved verbatim. SL encodes a joint-index/interpolation pair in the integer/fractional portions and resolves indices through an expanded joint list; converting them to ordinary glTF weights before that mapping is implemented would be incorrect. The current decoder handles base meshes only; LOD files and mapping packed weights to the skeleton remain follow-up work.
+
+
+## LLM to UAF import adapter
+
+`SlLlmAdapter` now exposes the bounded base-mesh decoder through the common format-adapter interface. It imports positions, normals, triangle indices, the native primary UV set, optional detail UVs, and sparse morph records (expanded to dense UAF morph arrays by vertex index). Native transform metadata is retained in a namespaced extension. Packed skin-weight values and the expanded joint-name table are preserved verbatim in namespaced extensions; they are not yet converted to ordinary UAF influences because the SL packed-weight lookup semantics must be verified against the viewer source before conversion.
+
+The adapter intentionally does not export `.llm` yet. This prevents writing incomplete or corrupt legacy assets.
+
+## Current implementation boundary
+
+The parser and adapter are code-complete for the base-mesh layout represented by the checked-in synthetic fixture. This does **not** mean official SL binary mesh assets are bundled: the profile still needs the upstream base mesh files to be added as packaged resources after binary-source retrieval and redistribution review. LOD decoding, a runtime XML skeleton loader, packed skin-weight expansion, and the desktop profile-selection UI remain outstanding.
