@@ -9,6 +9,8 @@ struct BvhImportOptions {
     std::size_t maxJoints{4096};
     std::size_t maxFrames{1000000};
     std::size_t maxChannelsPerJoint{9};
+    std::size_t maxTotalMotionValues{50000000};
+    std::size_t maxInputBytes{64u * 1024u * 1024u};
 };
 struct BvhParseResult {
     bool success{false};
