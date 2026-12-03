@@ -48,3 +48,9 @@ if(UAC_BUILD_TESTS)
     endif()
     add_test(NAME uac_core_tests COMMAND uac_core_tests)
 endif()
+
+
+# Package the built-in Second Life avatar definition resources.
+set(UAC_SL_RESOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/resources/sl")
+file(COPY "${UAC_SL_RESOURCE_DIR}" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/resources")
+install(DIRECTORY "${UAC_SL_RESOURCE_DIR}/" DESTINATION "resources/sl")
