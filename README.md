@@ -57,3 +57,8 @@ A project license will be selected after reviewing the licenses of planned depen
 ## Current glTF importer milestone
 
 The first import-only glTF 2.0 / GLB adapter is implemented using MIT-licensed cgltf 1.15. It currently imports core triangle geometry, vertex attributes, UV sets, metallic-roughness material data and morph position/normal deltas. Unsupported features are recorded in a conversion report. See [GLB importer scope](docs/GLTF_IMPORTER.md). Skinning, scene transforms, animation, embedded image extraction, extension preservation and export are still pending.
+
+
+## Built-in Second Life avatar profile
+
+The repository now packages the official viewer's classic avatar skeleton and appearance definition under `resources/sl/`. CMake copies these resources beside the build output and installs them under `resources/sl`. The profile manifest records the source revision, skeleton metadata, classic head/upper-body/lower-body texture regions and the intended mesh/UV sources. The legacy `.llm` base meshes are **not yet bundled**; extracting their geometry and per-vertex UVs is the next resource milestone. See [SL avatar profile](docs/SL_AVATAR_PROFILE.md).
