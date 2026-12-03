@@ -10,6 +10,7 @@
 #include "formats/SlAnimDecodedTracks.h"
 #include "formats/AnimationConversion.h"
 #include "formats/BvhAdapter.h"
+#include "formats/SkeletonMapping.h"
 #ifdef UAC_ENABLE_GLTF
 #include "formats/CgltfAdapter.h"
 #endif
@@ -324,6 +325,21 @@ int main() {
     assert(slSkeleton.joints.front().name == "mPelvis");
     assert(!slSkeleton.joints.front().localTransform.empty());
     assert(!slSkeleton.extensions.empty());
+
+    const auto bvhForMapping = parseBvhText(
+        "HIERARCHY ROOT Hips { OFFSET 0 0 0 CHANNELS 3 Zrotation Xrotation Yrotation "
+        "JOINT Spine { OFFSET 0 10 0 CHANNELS 3 Zrotation Xrotation Yrotation "
+        "JOINT Head { OFFSET 0 10 0 CHANNELS 3 Zrotation Xrotation Yrotation } } } "
+        "MOTION Frames: 1 Frame Time: 0.0333333 0 0 0 0 0 0 0 0");
+    assert(bvhForMapping.success);
+    const auto slMappingProfile = makeBvhToSlClassicMappingProfile();
+    const auto mappedBvhClip = mapAnimationClipJoints(
+        bvhForMapping.animation, bvhForMapping.skeleton, slSkeleton, slMappingProfile);
+    assert(mappedBvhClip.success);
+    assert(mappedBvhClip.mappedClip.tracks.size() == 3);
+    assert(mappedBvhClip.mappedClip.tracks[0].targetJointId == "sl:mPelvis");
+    assert(mappedBvhClip.mappedClip.extensions.at("org.uac.skeleton_mapping.rest_pose_correction") == "not-applied");
+    assert(mappedBvhClip.unmappedSourceJoints.empty());
 
     SlAnimation bindTestAnimation;
     SlAnimJoint bindPelvis; bindPelvis.name = "mPelvis";
