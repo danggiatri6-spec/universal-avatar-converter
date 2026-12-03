@@ -17,6 +17,7 @@ add_library(uac_core
     src/formats/SlAnimAdapter.cpp
     src/formats/SlLlmCodec.cpp
     src/formats/SlLlmAdapter.cpp
+    src/formats/SlSkeletonProfile.cpp
 )
 target_include_directories(uac_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
@@ -43,6 +44,7 @@ endif()
 if(UAC_BUILD_TESTS)
     enable_testing()
     add_executable(uac_core_tests tests/core/AvatarCoreTests.cpp)
+    target_compile_definitions(uac_core_tests PRIVATE UAC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(uac_core_tests PRIVATE uac_core)
     if(UAC_ENABLE_GLTF)
         target_link_libraries(uac_core_tests PRIVATE uac_gltf)
