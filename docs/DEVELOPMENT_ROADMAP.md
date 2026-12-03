@@ -1,24 +1,31 @@
 # Development Roadmap
 
-## Phase 0 — Foundation (current)
+## Phase 0 — Foundation
 
 - [x] Create independent repository.
 - [x] Define initial C++17 core model.
-- [x] Add structural validation API.
+- [x] Add structural and cross-reference validation.
 - [x] Add initial JSON schema envelope.
-- [ ] Add CI build and test workflow.
-- [ ] Add serialization and schema validation.
+- [x] Add Windows and Linux CI workflow.
+- [ ] Add serialization and full nested schema validation.
 
 Acceptance: clean CMake configure/build and passing core tests on Windows and Linux.
 
 ## Phase 1 — glTF / GLB round trip
 
-- Import meshes, indexed attributes, UV sets, materials, textures, skins, inverse bind matrices, morph targets and animations.
-- Export supported UAF features to glTF/GLB.
-- Preserve unknown extensions where safe.
-- Compare re-imported geometry, topology, skinning and morph data within documented tolerances.
+- [x] Integrate cgltf 1.15 under its MIT license.
+- [x] Import triangle-list positions, normals, tangents, indices and all TEXCOORD_n sets.
+- [x] Import metallic-roughness material factors and texture references.
+- [x] Import POSITION and NORMAL morph deltas.
+- [x] Report unsupported scene nodes, skinning, animation, embedded image payloads and extensions.
+- [x] Add a deterministic minimal GLB import fixture test.
+- [ ] Import skins, joint hierarchy and inverse bind matrices.
+- [ ] Extract embedded images into UAF-owned asset payloads.
+- [ ] Preserve unknown extension JSON and implement animation import.
+- [ ] Export supported UAF features to glTF/GLB.
+- [ ] Add round-trip comparisons for geometry, topology, skinning and morph data.
 
-Acceptance: deterministic fixture-based round-trip tests and a conversion report.
+Acceptance: deterministic fixture-based import/export tests and a complete conversion report. Current implementation is import-only; it is not a complete round-trip adapter.
 
 ## Phase 2 — Conversion and compatibility engine
 
