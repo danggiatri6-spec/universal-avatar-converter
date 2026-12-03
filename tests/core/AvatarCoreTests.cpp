@@ -5,6 +5,7 @@
 #include "formats/SlAnimAdapter.h"
 #include "formats/SlLlmCodec.h"
 #include "formats/SlLlmAdapter.h"
+#include "formats/SlSkeletonProfile.h"
 #ifdef UAC_ENABLE_GLTF
 #include "formats/CgltfAdapter.h"
 #endif
