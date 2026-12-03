@@ -7,6 +7,7 @@
 #include <cmath>
 #include <filesystem>
 #include <string>
+#include <set>
 #include <unordered_map>
 #include <vector>
 
@@ -354,8 +355,10 @@ AdapterResult CgltfAdapter::importFile(const std::string& path, AvatarDocument& 
                             const auto* wa = weightAccessors[set];
                             cgltf_float weights[4]{};
                             if (!cgltf_accessor_read_float(wa, v, weights, 4)) { result.error = "Unable to decode WEIGHTS accessor at " + primitivePath + "."; cleanup(); return result; }
+                            cgltf_uint jointIndices[4]{};
+                            if (!cgltf_accessor_read_uint(ja, v, jointIndices, 4)) { result.error = "Unable to decode JOINTS accessor at " + primitivePath + "."; cleanup(); return result; }
                             for (cgltf_size k = 0; k < 4; ++k) {
-                                const auto ji = cgltf_accessor_read_index(ja, v * 4 + k);
+                                const auto ji = jointIndices[k];
                                 if (weights[k] <= 0.0f) continue;
                                 if (ji >= assignedSkin->joints_count) { result.error = "JOINTS accessor references a joint outside the assigned skin at " + primitivePath + "."; cleanup(); return result; }
                                 const auto* node = assignedSkin->joints[ji];
