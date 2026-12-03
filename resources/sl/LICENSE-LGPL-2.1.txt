@@ -1,0 +1,8 @@
+GNU LESSER GENERAL PUBLIC LICENSE
+Version 2.1, February 1999
+
+This project includes Second Life Viewer avatar definition resources under LGPL-2.1.
+The full license text is available at:
+https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+
+For the authoritative license text, consult the URL above.
