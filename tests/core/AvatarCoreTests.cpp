@@ -6,6 +6,7 @@
 #include "formats/SlLlmCodec.h"
 #include "formats/SlLlmAdapter.h"
 #include "formats/SlSkeletonProfile.h"
+#include "formats/SlAnimSkeletonBinding.h"
 #ifdef UAC_ENABLE_GLTF
 #include "formats/CgltfAdapter.h"
 #endif
@@ -320,6 +321,18 @@ int main() {
     assert(slSkeleton.joints.front().name == "mPelvis");
     assert(!slSkeleton.joints.front().localTransform.empty());
     assert(!slSkeleton.extensions.empty());
+
+    SlAnimation bindTestAnimation;
+    SlAnimJoint bindPelvis; bindPelvis.name = "mPelvis";
+    SlAnimJoint bindUnknown; bindUnknown.name = "mFutureJoint";
+    bindTestAnimation.joints = {bindPelvis, bindUnknown};
+    const auto binding = bindSlAnimationToSkeleton(bindTestAnimation, slSkeleton);
+    assert(binding.success);
+    assert(!binding.complete());
+    assert(binding.bindings.size() == 1);
+    assert(binding.bindings[0].skeletonJointId == "sl:mPelvis");
+    assert(binding.unmatchedAnimationJoints.size() == 1);
+    assert(binding.unmatchedAnimationJoints[0] == "mFutureJoint");
 
     AvatarDocument slProfile;
     const auto slProfileResult = loadBuiltInSlAvatarProfile(
