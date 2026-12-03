@@ -29,7 +29,7 @@ struct Texture {
 struct UvSet {
     std::string id;
     std::string name;
-    std::vector<std::vector<Vec2>> perVertex; // Optional convenience representation; adapters may preserve indexed UVs in extensions.
+    std::vector<Vec2> coordinates; // One UV coordinate per vertex in the owning primitive.
 };
 
 struct Material {
@@ -48,6 +48,7 @@ struct VertexInfluence {
 struct MeshPrimitive {
     std::string id;
     std::string materialId;
+    std::string skeletonId; // Required when skinWeights are present.
     std::vector<Vec3> positions;
     std::vector<Vec3> normals;
     std::vector<Vec4> tangents;
