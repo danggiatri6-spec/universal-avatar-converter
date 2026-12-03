@@ -428,15 +428,45 @@ AdapterResult CgltfAdapter::importFile(const std::string& path, AvatarDocument& 
         imported.meshes.push_back(std::move(mesh));
     }
 
-    if (data->skins_count > 0)
-        addFinding(result.report, ConversionDisposition::Unsupported, "skins", "skins", "",
-                   "Skin and joint hierarchy import is not implemented in this milestone.");
+
+    // Preserve the general scene graph separately from the skeleton joint hierarchy.
+    std::unordered_map<const cgltf_node*, std::string> sceneNodeIds;
+    for (cgltf_size n = 0; n < data->nodes_count; ++n)
+        sceneNodeIds[&data->nodes[n]] = objectId("node", n);
+    for (cgltf_size n = 0; n < data->nodes_count; ++n) {
+        const auto& sourceNode = data->nodes[n];
+        SceneNode node;
+        node.id = sceneNodeIds[&sourceNode];
+        node.name = sourceNode.name ? sourceNode.name : node.id;
+        node.localTransform = nodeLocalMatrix(&sourceNode);
+        if (sourceNode.parent) node.parentId = sceneNodeIds[sourceNode.parent];
+        if (sourceNode.mesh) {
+            const auto meshIndex = static_cast<std::size_t>(sourceNode.mesh - data->meshes);
+            if (meshIndex < data->meshes_count) node.meshId = objectId("mesh", meshIndex);
+        }
+        if (sourceNode.skin) {
+            const auto skeleton = skeletonIds.find(sourceNode.skin);
+            if (skeleton != skeletonIds.end()) node.skeletonId = skeleton->second;
+        }
+        imported.nodes.push_back(std::move(node));
+    }
+    for (cgltf_size s = 0; s < data->scenes_count; ++s) {
+        const auto& sourceScene = data->scenes[s];
+        Scene scene;
+        scene.id = objectId("scene", s);
+        scene.name = sourceScene.name ? sourceScene.name : scene.id;
+        for (cgltf_size n = 0; n < sourceScene.nodes_count; ++n) {
+            const auto found = sceneNodeIds.find(sourceScene.nodes[n]);
+            if (found != sceneNodeIds.end()) scene.rootNodeIds.push_back(found->second);
+        }
+        imported.scenes.push_back(std::move(scene));
+        if (data->scene == &sourceScene) imported.activeSceneId = objectId("scene", s);
+    }
+
     if (data->animations_count > 0)
         addFinding(result.report, ConversionDisposition::Unsupported, "animations", "animations", "",
                    "Animation clips are not represented in the current UAF core model.");
-    if (data->nodes_count > 0)
-        addFinding(result.report, ConversionDisposition::Unsupported, "scene-nodes", "nodes", "",
-                   "Scene node transforms and instancing are not yet represented; imported mesh geometry remains in mesh-local coordinates.");
+
     if (data->cameras_count > 0)
         addFinding(result.report, ConversionDisposition::Unsupported, "cameras", "cameras", "",
                    "Camera data is not represented in the current UAF core model.");
