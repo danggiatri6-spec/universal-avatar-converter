@@ -120,6 +120,36 @@ struct SlAnimPositionKey { std::uint16_t time{0}; std::array<std::uint16_t, 3> p
 struct SlAnimJoint { std::string name; std::int32_t priority{0}; std::vector<SlAnimRotationKey> rotationKeys; std::vector<SlAnimPositionKey> positionKeys; };
 struct SlAnimConstraint { std::uint8_t chainLength{0}; std::uint8_t type{0}; std::string sourceVolume; Vec3 sourceOffset; std::string targetVolume; Vec3 targetOffset; Vec3 targetDirection; float easeInStart{0}; float easeInStop{0}; float easeOutStart{0}; float easeOutStop{0}; };
 struct SlAnimation { std::uint16_t version{1}; std::uint16_t subVersion{0}; std::int32_t basePriority{0}; float duration{0}; std::string emoteName; float loopInPoint{0}; float loopOutPoint{0}; std::int32_t loop{0}; float easeInDuration{0}; float easeOutDuration{0}; std::uint32_t handPose{0}; std::vector<SlAnimJoint> joints; std::vector<SlAnimConstraint> constraints; };
+
+// Portable animation representation. Native format records remain stored separately
+// so platform-specific metadata can be preserved during conversion.
+enum class AnimationChannelPath { Translation, Rotation, Scale, MorphWeights };
+struct AnimationVectorKey { double timeSeconds{0.0}; Vec3 value; };
+struct AnimationQuaternionKey { double timeSeconds{0.0}; Vec4 value; };
+struct AnimationScalarKey { double timeSeconds{0.0}; double value{0.0}; };
+struct AnimationTrack {
+    std::string id;
+    std::string targetJointId;
+    AnimationChannelPath path{AnimationChannelPath::Translation};
+    std::vector<AnimationVectorKey> vectorKeys;
+    std::vector<AnimationQuaternionKey> rotationKeys;
+    std::vector<AnimationScalarKey> scalarKeys;
+    std::map<std::string, std::string> extensions;
+};
+struct AnimationClip {
+    std::string id;
+    std::string name;
+    double durationSeconds{0.0};
+    double loopInSeconds{0.0};
+    double loopOutSeconds{0.0};
+    bool looping{false};
+    double easeInSeconds{0.0};
+    double easeOutSeconds{0.0};
+    std::int32_t priority{0};
+    std::vector<AnimationTrack> tracks;
+    std::map<std::string, std::string> extensions;
+};
+
 struct Provenance {
     std::string sourceFormat;
     std::string sourceApplication;
@@ -145,6 +175,7 @@ struct AvatarDocument {
     std::vector<MorphTarget> morphTargets;
     std::vector<Expression> expressions;
     std::vector<SlAnimation> slAnimations;
+    std::vector<AnimationClip> animations;
     // Namespaced payloads preserve source-format features not yet represented by UAF.
     std::map<std::string, std::string> extensions;
 };
