@@ -3,6 +3,7 @@
 #include "formats/FormatAdapter.h"
 #include "formats/SlAnimCodec.h"
 #include "formats/SlAnimAdapter.h"
+#include "formats/SlLlmCodec.h"
 #ifdef UAC_ENABLE_GLTF
 #include "formats/CgltfAdapter.h"
 #endif
