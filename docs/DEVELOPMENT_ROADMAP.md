@@ -16,7 +16,7 @@ Acceptance: clean CMake configure/build and passing core tests on Windows and Li
 - [x] Implement bounded SL/OpenSim .anim 1.0 binary reader/writer with parse-write-parse tests.
 - [x] Model SL animation metadata: duration, loop range/flag, ease-in/out, emote/hand pose, base priority and per-joint priority.
 - [x] Preserve raw quantized per-joint rotation and position key streams; quaternion reconstruction/dequantization helpers remain pending.
-- [x] Preserve native constraint/IK records structurally; semantic validation remains pending.
+- [x] Preserve native constraint/IK records structurally and validate core loop/ease/joint/constraint invariants.
 - [ ] Import/export BVH as an intermediate interchange path with explicit SL skeleton mapping and rest-pose handling.
 - [ ] Add golden fixtures from legally usable sample animations and byte-level round-trip tests.
 - [ ] Add conversion reports for unsupported Bento joints, constraints, root translation and target-format losses.
