@@ -1,6 +1,8 @@
 #include "formats/SlLlmCodec.h"
 
+#include <algorithm>
 #include <cmath>
+#include <utility>
 #include <cstring>
 #include <fstream>
 #include <limits>
