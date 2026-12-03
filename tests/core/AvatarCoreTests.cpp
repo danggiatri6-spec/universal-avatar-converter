@@ -1,9 +1,18 @@
 #include "core/AvatarValidation.h"
 #include "conversion/ConversionReport.h"
 #include "formats/FormatAdapter.h"
+#ifdef UAC_ENABLE_GLTF
+#include "formats/CgltfAdapter.h"
+#endif
 
 #include <cassert>
+#include <cstdint>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <string>
+#include <vector>
 
 using namespace uac;
 
@@ -12,17 +21,76 @@ static bool hasCode(const std::vector<ValidationIssue>& issues, const std::strin
     return false;
 }
 
+#ifdef UAC_ENABLE_GLTF
+static void appendU32(std::vector<unsigned char>& bytes, std::uint32_t value) {
+    bytes.push_back(static_cast<unsigned char>(value & 0xff));
+    bytes.push_back(static_cast<unsigned char>((value >> 8) & 0xff));
+    bytes.push_back(static_cast<unsigned char>((value >> 16) & 0xff));
+    bytes.push_back(static_cast<unsigned char>((value >> 24) & 0xff));
+}
+
+static void appendU16(std::vector<unsigned char>& bytes, std::uint16_t value) {
+    bytes.push_back(static_cast<unsigned char>(value & 0xff));
+    bytes.push_back(static_cast<unsigned char>((value >> 8) & 0xff));
+}
+
+static void appendFloat(std::vector<unsigned char>& bytes, float value) {
+    unsigned char raw[sizeof(float)];
+    std::memcpy(raw, &value, sizeof(float));
+    bytes.insert(bytes.end(), raw, raw + sizeof(float));
+}
+
+static std::filesystem::path writeTriangleGlb() {
+    const std::string json =
+        "{\"asset\":{\"version\":\"2.0\",\"generator\":\"UAC test fixture\"},"
+        "\"buffers\":[{\"byteLength\":42}],"
+        "\"bufferViews\":["
+        "{\"buffer\":0,\"byteOffset\":0,\"byteLength\":36,\"target\":34962},"
+        "{\"buffer\":0,\"byteOffset\":36,\"byteLength\":6,\"target\":34963}],"
+        "\"accessors\":["
+        "{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\",\"min\":[0,0,0],\"max\":[1,1,0]},"
+        "{\"bufferView\":1,\"componentType\":5123,\"count\":3,\"type\":\"SCALAR\"}],"
+        "\"meshes\":[{\"name\":\"Triangle\",\"primitives\":[{\"attributes\":{\"POSITION\":0},\"indices\":1,\"mode\":4}]}]}";
+
+    std::vector<unsigned char> binary;
+    const float vertices[] = {0,0,0, 1,0,0, 0,1,0};
+    for (float value : vertices) appendFloat(binary, value);
+    appendU16(binary, 0);
+    appendU16(binary, 1);
+    appendU16(binary, 2);
+
+    std::string paddedJson = json;
+    while (paddedJson.size() % 4 != 0) paddedJson.push_back(' ');
+    while (binary.size() % 4 != 0) binary.push_back(0);
+
+    std::vector<unsigned char> glb;
+    const std::uint32_t totalLength = static_cast<std::uint32_t>(12 + 8 + paddedJson.size() + 8 + binary.size());
+    appendU32(glb, 0x46546c67); // glTF
+    appendU32(glb, 2);
+    appendU32(glb, totalLength);
+    appendU32(glb, static_cast<std::uint32_t>(paddedJson.size()));
+    appendU32(glb, 0x4e4f534a); // JSON
+    glb.insert(glb.end(), paddedJson.begin(), paddedJson.end());
+    appendU32(glb, static_cast<std::uint32_t>(binary.size()));
+    appendU32(glb, 0x004e4942); // BIN
+    glb.insert(glb.end(), binary.begin(), binary.end());
+
+    const auto path = std::filesystem::temp_directory_path() / "uac-triangle-fixture.glb";
+    std::ofstream file(path, std::ios::binary);
+    file.write(reinterpret_cast<const char*>(glb.data()), static_cast<std::streamsize>(glb.size()));
+    return path;
+}
+#endif
+
 int main() {
     AvatarDocument document;
     document.id = "avatar-test";
     document.name = "Test Avatar";
-
     assert(validateAvatarDocument(document).empty());
 
     Material material;
     material.id = "mat-body";
     document.materials.push_back(material);
-
     Texture texture;
     texture.id = "tex-base";
     texture.source.uri = "textures/body.png";
@@ -62,24 +130,19 @@ int main() {
     expression.id = "expression-happy";
     expression.morphWeights["morph-smile"] = 0.75;
     document.expressions.push_back(expression);
-
     assert(validateAvatarDocument(document).empty());
 
     document.meshes[0].primitives[0].indices.push_back(9);
     assert(hasCode(validateAvatarDocument(document), "UAF012"));
     document.meshes[0].primitives[0].indices = {0,1,2};
-
     document.meshes[0].primitives[0].materialId = "missing-material";
     assert(hasCode(validateAvatarDocument(document), "UAF017"));
     document.meshes[0].primitives[0].materialId = "mat-body";
-
     document.meshes[0].primitives[0].skinWeights[0][0].jointId = "missing-joint";
     assert(hasCode(validateAvatarDocument(document), "UAF028"));
     document.meshes[0].primitives[0].skinWeights[0][0].jointId = "joint-root";
-
     document.morphTargets[0].positionDeltas.pop_back();
     assert(hasCode(validateAvatarDocument(document), "UAF041"));
-    document.morphTargets[0].positionDeltas.push_back({0,0,0});
 
     ConversionReport report;
     report.findings.push_back({ConversionDisposition::Preserved, "geometry", "meshes[0]", "meshes[0]", "Geometry retained."});
@@ -94,6 +157,26 @@ int main() {
     descriptor.extensions = {".gltf", ".glb"};
     descriptor.features.push_back({"skin", FeatureSupport::Full, FeatureSupport::Full, "Core skin support."});
     assert(descriptor.features.front().importSupport == FeatureSupport::Full);
+
+#ifdef UAC_ENABLE_GLTF
+    CgltfAdapter gltf;
+    assert(gltf.descriptor().id == "gltf-2.0");
+    const auto fixture = writeTriangleGlb();
+    AvatarDocument imported;
+    const auto importResult = gltf.importFile(fixture.string(), imported);
+    assert(importResult.success);
+    assert(imported.meshes.size() == 1);
+    assert(imported.meshes[0].primitives.size() == 1);
+    assert(imported.meshes[0].primitives[0].positions.size() == 3);
+    assert(imported.meshes[0].primitives[0].indices.size() == 3);
+    assert(imported.meshes[0].primitives[0].indices[2] == 2);
+    std::filesystem::remove(fixture);
+
+    AvatarDocument rejected;
+    const auto exportResult = gltf.exportFile(imported, "not-written.glb");
+    assert(!exportResult.success);
+    assert(!exportResult.error.empty());
+#endif
 
     std::cout << "UAF core tests passed\n";
     return 0;
