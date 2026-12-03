@@ -4,7 +4,7 @@ This matrix describes implementation status, not theoretical format capability.
 
 | Format | Import status | Export status | Notes |
 |---|---|---|---|
-| glTF 2.0 / GLB | Partial — geometry, materials, morphs and basic skin import | Not implemented | Joint hierarchy, inverse bind matrices and JOINTS/WEIGHTS import; general scene transforms and animations remain unsupported; see GLTF_IMPORTER.md |
+| glTF 2.0 / GLB | Partial — geometry, materials, morphs, skin and scene graph import | Not implemented | Scene nodes, local transforms, mesh instances, named scenes and active scene; animation and embedded payloads remain unsupported |
 | VRM 0.x | Planned | Planned | Must preserve VRM-specific humanoid and expression data |
 | VRM 1.0 | Planned | Planned | Separate adapter profile from VRM 0.x |
 | DAZ Studio | Research required | Research required | Native asset/document relationships need dedicated inspection |
@@ -15,4 +15,4 @@ This matrix describes implementation status, not theoretical format capability.
 
 ## Current glTF implementation limits
 
-The importer uses cgltf 1.15 and remains import-only. It imports skeleton joints, parent relationships, inverse bind matrices and vertex influence sets. General scene-node transforms, different skins on repeated instances of one mesh, animation, embedded image extraction, unknown extension preservation and export are not implemented. Unsupported features are recorded in a conversion report rather than presented as full compatibility.
+The importer uses cgltf 1.15 and remains import-only. It imports mesh geometry, materials, morph deltas, skeletons, joint hierarchy, inverse bind matrices, vertex influence sets, scene-node hierarchy, node-local transforms, mesh-instance references and scene roots. Animation, embedded image extraction, unknown extension preservation, complete multiple-skin mesh instancing semantics and export are not implemented. Unsupported features are recorded in a conversion report rather than presented as full compatibility.
