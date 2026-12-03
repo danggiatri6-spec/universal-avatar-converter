@@ -1,6 +1,6 @@
 # Universal Avatar Format (UAF) 0.1
 
-Status: Draft, initial core contract.
+Status: Draft, evolving core contract.
 
 ## Purpose
 
@@ -8,13 +8,21 @@ UAF is an intermediate document model for exchanging humanoid and non-humanoid a
 
 ## Document envelope
 
-A UAF document declares a schema version, stable document ID, display name, explicit unit and coordinate system, provenance, geometry, UV sets, materials, textures, skeletons, skinning, morph targets, expressions and namespaced extensions.
+A UAF document declares a schema version, stable document ID, display name, explicit unit and coordinate system, provenance, geometry, materials, textures, skeletons, scene nodes and scenes, skinning, morph targets, expressions and namespaced extensions.
 
 ## Geometry and references
 
 A mesh contains one or more primitives. Each primitive owns its vertex attribute arrays and index buffer. Positions define the vertex count; present normals, tangents, UV coordinate arrays, skin-weight arrays and morph delta arrays must match it. Indices must address existing vertices.
 
-Every primitive has a stable ID. Material references resolve against document material IDs. UV sets are keyed by stable IDs and contain one coordinate per vertex. The core model currently stores normalized per-vertex arrays; adapters that need original accessor layouts, sparse accessors or interleaved buffer layouts must preserve that source representation in a namespaced extension.
+Every primitive has a stable ID. Material references resolve against document material IDs. UV sets are keyed by stable IDs and contain one coordinate per vertex. The core model stores normalized per-vertex arrays; adapters that need original accessor layouts, sparse accessors or interleaved buffer layouts must preserve that source representation in a namespaced extension.
+
+## Scene graph
+
+Scene nodes are separate from skeleton joints. A scene node may have a parent, local 4x4 column-major transform, mesh reference, and skeleton association. Multiple nodes may instance the same mesh. A document may contain multiple named scenes; each scene lists its root nodes, and the document may identify one active scene.
+
+Node parent references must resolve and form an acyclic graph. Mesh and skeleton references must resolve. Scene root references must resolve to unique node IDs. A scene node's skeleton association describes the skin binding of that particular instance; it does not replace primitive-level skin influence references.
+
+The current model preserves node-local transforms. It does not yet define evaluated world matrices, animation-driven transforms, camera/light state, or complete scene visibility semantics.
 
 ## Materials and textures
 
@@ -30,10 +38,10 @@ Morph targets resolve to a primitive ID. Present position and normal delta array
 
 ## Validation identifiers
 
-The core validator uses stable issue codes: UAF001-UAF003 for document envelope; UAF010-UAF019 and UAF025-UAF029 for geometry, attributes and skinning; UAF020-UAF024 and UAF037 for materials and textures; UAF030-UAF036 for skeletons and joints; UAF038-UAF042 for morph targets; UAF043-UAF044 for expressions.
+The core validator uses stable issue codes: UAF001-UAF003 for document envelope; UAF010-UAF019 and UAF025-UAF029 for geometry, attributes and skinning; UAF020-UAF024 and UAF037 for materials and textures; UAF030-UAF036 for skeletons and joints; UAF038-UAF044 for morph targets and expressions; UAF045-UAF057 for scene nodes and scenes.
 
 ## Versioning and limitations
 
 Readers must reject unsupported major versions and document any compatible-minor-version policy. A migration must never silently reinterpret fields.
 
-This 0.1 model is not yet a complete serialized interchange format. Animation clips, scene/node transforms, physics rigs, camera/look-at behavior, cloth systems, permission metadata and complete material graphs remain future schema work. JSON serialization and a fully nested JSON Schema are also not yet implemented.
+This 0.1 model is not yet a complete serialized interchange format. Animation clips, physics rigs, camera/look-at behavior, cloth systems, permission metadata and complete material graphs remain future schema work. JSON serialization and a fully nested JSON Schema are also not yet implemented.
