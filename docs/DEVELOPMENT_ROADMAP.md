@@ -86,9 +86,9 @@ Acceptance: every conversion transformation is explicit, testable and recorded.
 - [x] Bundle the official avatar appearance definition XML (shape/deformation parameters and attachment points).
 - [x] Add a versioned classic-avatar profile manifest and provenance/license notice.
 - [x] Package resources beside CMake build output and install them with the application.
-- [ ] Implement a defensive legacy .llm mesh reader for head, upper-body, lower-body and eye assets.
+- [x] Implement a defensive base-mesh .llm reader and UAF import adapter (LOD and full packed-weight expansion remain pending).
 - [ ] Extract and validate the official per-vertex UV coordinates; add UV-island visualization and texture-region metadata.
 - [ ] Bundle permitted base mesh resources with complete per-file provenance and license checks.
-- [ ] Add selectable profiles for classic SL, Bento/extended SL and OpenSimulator variants.
+- [ ] Add selectable profiles for classic SL, Bento/extended SL and OpenSimulator variants.\n- [x] Parse the built-in Linden skeleton XML into a UAF Skeleton, including 133 joints, parent hierarchy, local transforms, aliases/support metadata and 26 collision-volume records.\n- [x] Load the versioned classic SL profile manifest and skeleton transactionally into an AvatarDocument.
 
 Acceptance: a clean installation can load a versioned built-in SL profile, enumerate its skeleton and collision volumes, and inspect the head/body base meshes and UVs without requiring users to locate viewer files manually.
