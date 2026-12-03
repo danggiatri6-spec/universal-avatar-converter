@@ -4,6 +4,7 @@
 #include "cgltf.h"
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <string>
 #include <unordered_map>
@@ -55,6 +56,16 @@ bool readVec4(const cgltf_accessor* accessor, std::vector<Vec4>& output) {
     return true;
 }
 
+std::vector<double> nodeLocalMatrix(const cgltf_node* node) {
+    if (node && node->has_matrix) return std::vector<double>(node->matrix, node->matrix + 16);
+    const double x=node?node->rotation[0]:0, y=node?node->rotation[1]:0, z=node?node->rotation[2]:0, w=node?node->rotation[3]:1;
+    const double sx=node?node->scale[0]:1, sy=node?node->scale[1]:1, sz=node?node->scale[2]:1;
+    const double tx=node?node->translation[0]:0, ty=node?node->translation[1]:0, tz=node?node->translation[2]:0;
+    return {(1-2*(y*y+z*z))*sx,(2*(x*y+z*w))*sx,(2*(x*z-y*w))*sx,0,
+      (2*(x*y-z*w))*sy,(1-2*(x*x+z*z))*sy,(2*(y*z+x*w))*sy,0,
+      (2*(x*z+y*w))*sz,(2*(y*z-x*w))*sz,(1-2*(x*x+y*y))*sz,0,tx,ty,tz,1};
+}
+
 std::string textureId(const cgltf_data* data, const cgltf_texture* texture) {
     if (!texture) return {};
     return objectId("texture", static_cast<std::size_t>(cgltf_texture_index(data, texture)));
@@ -89,7 +100,7 @@ CgltfAdapter::CgltfAdapter() {
         {"uv-sets", FeatureSupport::Full, FeatureSupport::Unsupported, "All TEXCOORD_n sets are imported."},
         {"pbr-materials", FeatureSupport::Partial, FeatureSupport::Unsupported, "Metallic-roughness factors and texture references are imported."},
         {"morph-targets", FeatureSupport::Full, FeatureSupport::Unsupported, "POSITION and NORMAL deltas are imported."},
-        {"skins", FeatureSupport::Unsupported, FeatureSupport::Unsupported, "Rig import is a subsequent milestone."},
+        {"skins", FeatureSupport::Partial, FeatureSupport::Unsupported, "Joint hierarchy, inverse bind matrices and vertex influences are imported; scene-node transforms and differently skinned mesh instances remain limited."},
         {"animations", FeatureSupport::Unsupported, FeatureSupport::Unsupported, "Animation import is a subsequent milestone."}
     };
 }
@@ -199,6 +210,47 @@ AdapterResult CgltfAdapter::importFile(const std::string& path, AvatarDocument& 
         }
         imported.textures.push_back(std::move(texture));
     }
+
+    std::unordered_map<const cgltf_skin*, std::string> skeletonIds;
+    std::unordered_map<const cgltf_skin*, std::unordered_map<const cgltf_node*, std::string>> jointIdsBySkin;
+    std::unordered_map<const cgltf_mesh*, const cgltf_skin*> skinByMesh;
+    std::set<const cgltf_mesh*> ambiguousSkinnedMeshes;
+    for (cgltf_size s=0; s<data->skins_count; ++s) {
+        const auto& sourceSkin=data->skins[s]; Skeleton skeleton;
+        skeleton.id=objectId("skeleton",s); skeleton.name=sourceSkin.name?sourceSkin.name:skeleton.id;
+        skeleton.coordinateSystem="glTF right-handed";
+        skeleton.bindPoseDescription="Inverse bind matrices imported from glTF.";
+        skeletonIds[&sourceSkin]=skeleton.id;
+        for (cgltf_size j=0; j<sourceSkin.joints_count; ++j) {
+            const auto* sourceJoint=sourceSkin.joints[j]; Joint joint;
+            joint.id=objectId((skeleton.id+"-joint").c_str(),j);
+            joint.name=sourceJoint&&sourceJoint->name?sourceJoint->name:joint.id;
+            joint.localTransform=nodeLocalMatrix(sourceJoint);
+            jointIdsBySkin[&sourceSkin][sourceJoint]=joint.id;
+            if (sourceSkin.inverse_bind_matrices) {
+                cgltf_float matrix[16]{};
+                if (cgltf_accessor_read_float(sourceSkin.inverse_bind_matrices,j,matrix,16)) joint.inverseBindMatrix.assign(matrix,matrix+16);
+                else addFinding(result.report,ConversionDisposition::Unsupported,"inverse-bind-matrix","skins["+std::to_string(s)+"].inverseBindMatrices["+std::to_string(j)+"]","","An inverse bind matrix could not be decoded.");
+            }
+            skeleton.joints.push_back(std::move(joint));
+        }
+        for (std::size_t j=0;j<skeleton.joints.size();++j) {
+            const auto* sourceJoint=sourceSkin.joints[j];
+            if (sourceJoint&&sourceJoint->parent) {
+                const auto p=jointIdsBySkin[&sourceSkin].find(sourceJoint->parent);
+                if (p!=jointIdsBySkin[&sourceSkin].end()) skeleton.joints[j].parentId=p->second;
+            }
+        }
+        imported.skeletons.push_back(std::move(skeleton));
+    }
+    for (cgltf_size n=0;n<data->nodes_count;++n) {
+        const auto& node=data->nodes[n]; if (!node.mesh||!node.skin) continue;
+        const auto it=skinByMesh.find(node.mesh);
+        if (it==skinByMesh.end()) skinByMesh[node.mesh]=node.skin;
+        else if (it->second!=node.skin) ambiguousSkinnedMeshes.insert(node.mesh);
+    }
+    for (const auto* mesh:ambiguousSkinnedMeshes)
+        addFinding(result.report,ConversionDisposition::Unsupported,"multiple-skin-instances","mesh","","A mesh used by different skins is ambiguous; influences are not assigned to an arbitrary skeleton.");
 
     for (cgltf_size m = 0; m < data->meshes_count; ++m) {
         const auto& sourceMesh = data->meshes[m];
