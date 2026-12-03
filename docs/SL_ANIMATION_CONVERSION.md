@@ -61,6 +61,6 @@ The public wiki pages contain historical descriptions that are not fully consist
 
 ## Implemented foundation
 
-The repository now contains native UAF SL animation structures and a bounded version 1.0 binary codec. It reads and writes the little-endian header, NUL-terminated emote/joint names, loop/ease/hand-pose metadata, per-joint priorities, quantized rotation and position key streams, and fixed-layout constraint records. Raw 16-bit key values are retained, enabling byte-identical decode/encode for supported files.
+The repository now contains native UAF SL animation structures and a bounded version 1.0 binary codec. It reads and writes the little-endian header (including the viewer's signed 32-bit base-priority field), NUL-terminated emote/joint names, loop/ease/hand-pose metadata, per-joint priorities, quantized rotation and position key streams, and fixed-layout constraint records. Raw 16-bit key values are retained, enabling byte-identical decode/encode for supported files.
 
 The codec rejects unsupported versions, truncated records, excessive counts, unterminated strings, non-finite floats and trailing bytes. This is a binary codec milestone, not yet a complete viewer-equivalent validator or skeleton-aware converter. Quaternion reconstruction, time/position dequantization helpers, avatar joint-name validation, target-specific SL limits and real-world golden .anim fixtures remain next.
