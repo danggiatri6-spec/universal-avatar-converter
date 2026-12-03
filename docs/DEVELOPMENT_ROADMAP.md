@@ -17,9 +17,10 @@ Acceptance: clean CMake configure/build and passing core tests on Windows and Li
 - [x] Import triangle-list positions, normals, tangents, indices and all TEXCOORD_n sets.
 - [x] Import metallic-roughness material factors and texture references.
 - [x] Import POSITION and NORMAL morph deltas.
-- [x] Report unsupported scene nodes, skinning, animation, embedded image payloads and extensions.
-- [x] Add a deterministic minimal GLB import fixture test.
-- [ ] Import skins, joint hierarchy and inverse bind matrices.
+- [x] Import skin definitions, joint hierarchy and inverse bind matrices.
+- [x] Import JOINTS_n / WEIGHTS_n influence sets and normalize non-unit weights with a report finding.
+- [x] Add deterministic static and skinned GLB fixture tests.
+- [x] Report unsupported scene nodes, ambiguous multi-skin mesh instances, animation, embedded image payloads and extensions.
 - [ ] Extract embedded images into UAF-owned asset payloads.
 - [ ] Preserve unknown extension JSON and implement animation import.
 - [ ] Export supported UAF features to glTF/GLB.
