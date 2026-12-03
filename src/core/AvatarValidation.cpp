@@ -215,6 +215,45 @@ std::vector<ValidationIssue> validateAvatarDocument(const AvatarDocument& docume
         }
     }
 
+
+
+    for (std::size_t i = 0; i < document.slAnimations.size(); ++i) {
+        const auto& animation = document.slAnimations[i];
+        const auto path = "slAnimations[" + std::to_string(i) + "]";
+        if (!std::isfinite(animation.duration) || animation.duration < 0.0f)
+            error("UAF070", path + ".duration", "SL animation duration must be finite and non-negative.");
+        const bool finiteLoop = std::isfinite(animation.loopInPoint) && std::isfinite(animation.loopOutPoint);
+        if (!finiteLoop || animation.loopInPoint < 0.0f || animation.loopOutPoint < 0.0f ||
+            animation.loopInPoint > animation.duration || animation.loopOutPoint > animation.duration ||
+            (animation.loop != 0 && animation.loopInPoint > animation.loopOutPoint))
+            error("UAF071", path + ".loop", "SL loop points must be finite, ordered and within the animation duration.");
+        if (!std::isfinite(animation.easeInDuration) || !std::isfinite(animation.easeOutDuration) ||
+            animation.easeInDuration < 0.0f || animation.easeOutDuration < 0.0f)
+            error("UAF072", path + ".ease", "SL ease durations must be finite and non-negative.");
+        std::set<std::string> jointNames;
+        for (std::size_t j = 0; j < animation.joints.size(); ++j) {
+            const auto& joint = animation.joints[j];
+            const auto jointPath = path + ".joints[" + std::to_string(j) + "]";
+            if (joint.name.empty()) error("UAF073", jointPath + ".name", "SL joint name is required.");
+            else if (!jointNames.insert(joint.name).second)
+                error("UAF074", jointPath + ".name", "SL joint names must be unique within one animation.");
+        }
+        for (std::size_t c = 0; c < animation.constraints.size(); ++c) {
+            const auto& constraint = animation.constraints[c];
+            const auto constraintPath = path + ".constraints[" + std::to_string(c) + "]";
+            if (constraint.chainLength > animation.joints.size())
+                error("UAF075", constraintPath + ".chainLength", "Constraint chain length cannot exceed the animation joint count.");
+            const double values[] = {constraint.sourceOffset.x, constraint.sourceOffset.y, constraint.sourceOffset.z,
+                constraint.targetOffset.x, constraint.targetOffset.y, constraint.targetOffset.z,
+                constraint.targetDirection.x, constraint.targetDirection.y, constraint.targetDirection.z,
+                constraint.easeInStart, constraint.easeInStop, constraint.easeOutStart, constraint.easeOutStop};
+            for (double value : values) if (!std::isfinite(value)) {
+                error("UAF076", constraintPath, "SL constraint values must be finite.");
+                break;
+            }
+        }
+    }
+
     return issues;
 }
 
