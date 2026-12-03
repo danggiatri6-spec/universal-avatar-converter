@@ -9,6 +9,7 @@
 #include "formats/SlAnimSkeletonBinding.h"
 #include "formats/SlAnimDecodedTracks.h"
 #include "formats/AnimationConversion.h"
+#include "formats/BvhAdapter.h"
 #ifdef UAC_ENABLE_GLTF
 #include "formats/CgltfAdapter.h"
 #endif
@@ -359,6 +360,26 @@ int main() {
     assert(decodedTracks.tracks[0].rotations[0].timeSeconds <= decodedTracks.tracks[0].rotations[1].timeSeconds);
     assert(decodedTracks.tracks[0].positions.size() == 2);
     assert(decodedTracks.unmatchedJointNames.size() == 1);
+
+    const std::string bvhFixture =
+        "HIERARCHY ROOT Hips { OFFSET 0 0 0 CHANNELS 6 Xposition Yposition Zposition Zrotation Xrotation Yrotation "
+        "JOINT Chest { OFFSET 0 10 0 CHANNELS 3 Zrotation Xrotation Yrotation End Site { OFFSET 0 5 0 } } } "
+        "MOTION Frames: 2 Frame Time: 0.5 "
+        "0 0 0 0 0 0 0 0 0 "
+        "1 2 3 90 0 0 0 0 0";
+    const auto bvh = parseBvhText(bvhFixture);
+    assert(bvh.success);
+    assert(bvh.skeleton.joints.size() == 3);
+    assert(bvh.skeleton.joints[0].name == "Hips");
+    assert(bvh.skeleton.joints[1].parentId == "bvh:Hips");
+    assert(bvh.animation.durationSeconds == 0.5);
+    assert(bvh.animation.tracks.size() == 3);
+    assert(bvh.animation.tracks[0].path == AnimationChannelPath::Rotation);
+    assert(bvh.animation.tracks[1].path == AnimationChannelPath::Translation);
+    assert(bvh.animation.tracks[1].vectorKeys.size() == 2);
+    assert(std::abs(bvh.animation.tracks[1].vectorKeys[1].value.x - 0.01) < 1e-9);
+    const auto badBvh = parseBvhText("HIERARCHY ROOT Broken { OFFSET 0 0 0 CHANNELS 1 Xrotation } MOTION Frames: 1 Frame Time: 0.1");
+    assert(!badBvh.success);
 
     const auto portableClip = convertSlAnimationToUaf(
         decodedAnimation, slSkeleton, "clip-test", "SL Test Clip");
