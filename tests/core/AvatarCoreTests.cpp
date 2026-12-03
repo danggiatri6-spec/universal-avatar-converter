@@ -7,6 +7,7 @@
 #include "formats/SlLlmAdapter.h"
 #include "formats/SlSkeletonProfile.h"
 #include "formats/SlAnimSkeletonBinding.h"
+#include "formats/SlAnimDecodedTracks.h"
 #ifdef UAC_ENABLE_GLTF
 #include "formats/CgltfAdapter.h"
 #endif
@@ -333,6 +334,31 @@ int main() {
     assert(binding.bindings[0].skeletonJointId == "sl:mPelvis");
     assert(binding.unmatchedAnimationJoints.size() == 1);
     assert(binding.unmatchedAnimationJoints[0] == "mFutureJoint");
+
+    SlAnimation decodedAnimation;
+    decodedAnimation.duration = 2.0f;
+    SlAnimJoint decodedPelvis; decodedPelvis.name = "mPelvis"; decodedPelvis.priority = 6;
+    decodedPelvis.rotationKeys = {
+        {32768, {{32768,32768,32768}}},
+        {32768, {{40000,32768,32768}}},
+        {65535, {{32768,32768,32768}}}
+    };
+    decodedPelvis.positionKeys = {
+        {65535, {{32768,32768,32768}}},
+        {0, {{32768,32768,32768}}}
+    };
+    SlAnimJoint decodedUnknown; decodedUnknown.name = "mNotInSkeleton";
+    decodedAnimation.joints = {decodedPelvis, decodedUnknown};
+    const auto decodedTracks = decodeSlAnimationTracks(decodedAnimation, slSkeleton);
+    assert(decodedTracks.success);
+    assert(decodedTracks.tracks.size() == 1);
+    assert(decodedTracks.tracks[0].targetJointId == "sl:mPelvis");
+    assert(decodedTracks.tracks[0].priority == 6);
+    assert(decodedTracks.tracks[0].rotations.size() == 2); // Duplicate time is last-key-wins.
+    assert(decodedTracks.tracks[0].rotations[0].timeSeconds <= decodedTracks.tracks[0].rotations[1].timeSeconds);
+    assert(decodedTracks.tracks[0].positions.size() == 2);
+    assert(decodedTracks.unmatchedJointNames.size() == 1);
+
 
     AvatarDocument slProfile;
     const auto slProfileResult = loadBuiltInSlAvatarProfile(
