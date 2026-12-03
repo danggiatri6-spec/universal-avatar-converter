@@ -1,0 +1,20 @@
+Second Life avatar definition resources
+========================================
+
+The following files in this directory are copied from the Second Life Viewer source:
+- avatar_skeleton.xml
+- avatar_lad.xml
+
+Original project: https://github.com/secondlife/viewer
+Original source directory: indra/newview/character
+Source revision: 599844c9423397ad3b282ba7c8018f1ba73f5d4f
+Original license: GNU Lesser General Public License, version 2.1 (LGPL-2.1)
+Copyright and attribution remain with their respective holders.
+
+These files are redistributed under their original license. The repository must
+include the LGPL-2.1 license text and preserve this notice. These resource files
+are not relicensed under the application's project license.
+
+The viewer source contains avatar mesh files in the proprietary legacy .llm
+container format. Those mesh files are not included in this first resource
+commit. Their binary parser, UV extraction, and packaging are tracked separately.
