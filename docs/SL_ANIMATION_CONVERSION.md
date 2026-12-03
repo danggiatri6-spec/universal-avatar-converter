@@ -114,3 +114,16 @@ This is a name/topology mapping stage, not full retargeting. The mapped clip rec
 The BVH parser applies configurable limits before allocating animation samples: input text defaults to a 64 MiB maximum, the hierarchy defaults to 4,096 joints (including End Sites), and decoded motion data defaults to 50 million channel values. The file adapter checks file size before reading it into memory. Joint names must be unique because this initial BVH profile uses names as stable joint identifiers and parent references; ambiguous duplicate names are rejected rather than silently merged. These limits are configurable through `BvhImportOptions`.
 
 These checks protect parsing and preserve unambiguous hierarchy identity. They do not make the imported motion compatible with Second Life: axis conversion, rest-pose correction, root-motion policy and verified retargeting are still pending.
+
+
+## Bind-pose correction and conservative channel policy
+
+The skeleton mapping layer now has an opt-in local bind-pose rotation correction. When explicitly enabled, it extracts each joint's rotation from the UAF column-major local transform (normalizing scale, and rejecting degenerate, reflected or sheared bases), then applies:
+
+`q_target = q_target_bind * inverse(q_source_bind) * q_source_animation`
+
+This operation is permitted only when source and target declare the same coordinate-system identifier. It is a local bind-pose correction, not a global axis conversion, bone-length retargeter, or proof that two rigs use equivalent anatomical joint axes. A profile must opt in only when those assumptions have been verified.
+
+The built-in BVH-to-Second-Life profile intentionally leaves this correction disabled: generic BVH axis conventions and the exact SL animation rotation convention still require source-level/golden-fixture verification. It also omits BVH translation tracks by default because SL root/pelvis position channels have target-specific semantics. The mapping result lists omitted channels explicitly. Coordinate conversion remains marked as not applied. This prevents a name-mapped clip from being misrepresented as a fully retargeted SL animation.
+
+A synthetic test verifies that a neutral source rotation becomes the target bind rotation for a known 90-degree bind-pose difference. Another test verifies that BVH translation is reported and omitted by the conservative SL profile.
