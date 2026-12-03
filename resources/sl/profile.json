@@ -1,0 +1,50 @@
+{
+  "profile_id": "secondlife.classic-avatar",
+  "profile_version": "1.0.0",
+  "display_name": "Second Life Classic Avatar",
+  "source": {
+    "repository": "https://github.com/secondlife/viewer",
+    "revision": "599844c9423397ad3b282ba7c8018f1ba73f5d4f",
+    "directory": "indra/newview/character",
+    "license": "LGPL-2.1",
+    "notice": "See LICENSE and THIRD_PARTY_NOTICES.md"
+  },
+  "skeleton": {
+    "file": "avatar_skeleton.xml",
+    "format": "linden_skeleton",
+    "version": "2.0",
+    "declared_bones": 133,
+    "declared_collision_volumes": 26,
+    "includes": ["legacy", "extended", "Bento"],
+    "coordinate_system": "Second Life viewer avatar coordinates",
+    "unit": "meter"
+  },
+  "appearance_definition": {
+    "file": "avatar_lad.xml",
+    "format": "linden_avatar",
+    "purpose": "Shape parameters, morph/deformation definitions, attachment points and avatar appearance metadata"
+  },
+  "uv_profile": {
+    "id": "sl-classic-avatar-uv-v1",
+    "coordinate_source": "UV coordinates stored in the official avatar mesh assets",
+    "texture_regions": [
+      {"id": "head", "texture_channel": "head"},
+      {"id": "upper_body", "texture_channel": "upperbody"},
+      {"id": "lower_body", "texture_channel": "lowerbody"}
+    ],
+    "rule": "Do not synthesize UV coordinates from a 2D template. Read the per-vertex UVs from each corresponding mesh asset and preserve its UV islands and seams.",
+    "status": "profile-defined; mesh geometry/UV asset packaging and extraction are the next implementation stage"
+  },
+  "base_mesh_assets": [
+    {"id": "head", "file": "avatar_head.llm", "source_path": "indra/newview/character/avatar_head.llm", "status": "not_yet_packaged"},
+    {"id": "upper_body", "file": "avatar_upper_body.llm", "source_path": "indra/newview/character/avatar_upper_body.llm", "status": "not_yet_packaged"},
+    {"id": "lower_body", "file": "avatar_lower_body.llm", "source_path": "indra/newview/character/avatar_lower_body.llm", "status": "not_yet_packaged"},
+    {"id": "eyes", "file": "avatar_eye.llm", "source_path": "indra/newview/character/avatar_eye.llm", "status": "not_yet_packaged"}
+  ],
+  "compatibility_notes": [
+    "This profile represents the viewer's classic avatar definition and is not a substitute for every third-party mesh body.",
+    "Fitted Mesh and Bento support must be checked against the exact target skeleton revision.",
+    "OpenSimulator grids may use compatible but modified skeleton/appearance resources; allow user-selectable profiles.",
+    "Do not redistribute user-created or marketplace body meshes as part of this profile."
+  ]
+}
