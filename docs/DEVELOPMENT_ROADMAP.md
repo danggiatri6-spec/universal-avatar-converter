@@ -14,17 +14,18 @@ Acceptance: clean CMake configure/build and passing core tests on Windows and Li
 ## Phase 1 — glTF / GLB round trip
 
 - [x] Integrate cgltf 1.15 under its MIT license.
-- [x] Import triangle-list positions, normals, tangents, indices and all TEXCOORD_n sets.
+- [x] Import triangle-list geometry, normals, tangents, indices and TEXCOORD_n sets.
 - [x] Import metallic-roughness material factors and texture references.
 - [x] Import POSITION and NORMAL morph deltas.
 - [x] Import skin definitions, joint hierarchy and inverse bind matrices.
 - [x] Import JOINTS_n / WEIGHTS_n influence sets and normalize non-unit weights with a report finding.
 - [x] Add deterministic static and skinned GLB fixture tests.
-- [x] Report unsupported scene nodes, ambiguous multi-skin mesh instances, animation, embedded image payloads and extensions.
+- [x] Add UAF scene nodes, acyclic hierarchy validation, local transforms, mesh instances, scene roots and active scene.
+- [x] Import glTF scene-node hierarchy and scene definitions.
 - [ ] Extract embedded images into UAF-owned asset payloads.
 - [ ] Preserve unknown extension JSON and implement animation import.
 - [ ] Export supported UAF features to glTF/GLB.
-- [ ] Add round-trip comparisons for geometry, topology, skinning and morph data.
+- [ ] Add round-trip comparisons for geometry, topology, skinning, scene graph and morph data.
 
 Acceptance: deterministic fixture-based import/export tests and a complete conversion report. Current implementation is import-only; it is not a complete round-trip adapter.
 
