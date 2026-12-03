@@ -146,15 +146,25 @@ SlSkeletonLoadResult loadSlSkeletonXml(const std::string& xmlPath, Skeleton& out
             candidate.joints.push_back(std::move(joint));
             const std::size_t index=candidate.joints.size()-1;
             const std::string aliases=required(attrs,"aliases");
-            if (!aliases.empty()) candidate.extensions; // metadata is attached below through document-level loader
+            if (!aliases.empty()) candidate.extensions["org.secondlife.joint."+name+".aliases"]=aliases;
+            const std::string support=required(attrs,"support");
+            if (!support.empty()) candidate.extensions["org.secondlife.joint."+name+".support"]=support;
+            const std::string pivot=required(attrs,"pivot");
+            if (!pivot.empty()) candidate.extensions["org.secondlife.joint."+name+".pivot"]=pivot;
             ++result.stats.boneCount;
             if (!selfClosing) boneStack.push_back(index);
         } else if (element=="collision_volume") {
+            const std::string name=required(attrs,"name");
+            std::ostringstream record;
+            for (const auto& item : attrs) record << item.first << "=" << item.second << ";";
+            candidate.extensions["org.secondlife.collision_volume."+std::to_string(result.stats.collisionVolumeCount)+"."+name]=record.str();
             ++result.stats.collisionVolumeCount;
         } else if (element=="linden_skeleton") {
             const auto b=attrs.find("num_bones"), c=attrs.find("num_collision_volumes");
-            if (b!=attrs.end()) result.stats.declaredBoneCount=static_cast<std::size_t>(std::stoul(b->second));
-            if (c!=attrs.end()) result.stats.declaredCollisionVolumeCount=static_cast<std::size_t>(std::stoul(c->second));
+            try {
+                if (b!=attrs.end()) result.stats.declaredBoneCount=static_cast<std::size_t>(std::stoul(b->second));
+                if (c!=attrs.end()) result.stats.declaredCollisionVolumeCount=static_cast<std::size_t>(std::stoul(c->second));
+            } catch (...) { result.error="Invalid declared skeleton element counts."; return result; }
         }
     }
     if (!boneStack.empty()) { result.error="Unclosed bone element in SL skeleton XML."; return result; }
@@ -193,6 +203,8 @@ SlSkeletonLoadResult loadBuiltInSlAvatarProfile(const std::string& resourceDirec
     candidate.provenance.sourceApplication="Second Life Viewer";
     candidate.provenance.sourceVersion="599844c9423397ad3b282ba7c8018f1ba73f5d4f";
     candidate.provenance.sourceLicense="LGPL-2.1 (profile definition; verify each mesh asset separately)";
+    candidate.extensions["org.secondlife.profile.skeleton.bone_count"]=std::to_string(result.stats.boneCount);
+    candidate.extensions["org.secondlife.profile.skeleton.collision_volume_count"]=std::to_string(result.stats.collisionVolumeCount);
     candidate.skeletons.push_back(std::move(skeleton));
     candidate.extensions["org.secondlife.profile.manifest.json"]=manifest;
     candidate.extensions["org.secondlife.profile.id"]="secondlife.classic-avatar";
