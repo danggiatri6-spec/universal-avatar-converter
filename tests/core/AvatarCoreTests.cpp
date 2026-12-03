@@ -2,6 +2,7 @@
 #include "conversion/ConversionReport.h"
 #include "formats/FormatAdapter.h"
 #include "formats/SlAnimCodec.h"
+#include "formats/SlAnimAdapter.h"
 #ifdef UAC_ENABLE_GLTF
 #include "formats/CgltfAdapter.h"
 #endif
@@ -253,6 +254,12 @@ int main() {
     assert(slRead.duration==sl.duration && slRead.basePriority==300 && slRead.loop==1 && slRead.joints.size()==1 && slRead.joints[0].rotationKeys[0].rotation[2]==3000);
     assert(slRead.constraints.size()==1 && slRead.constraints[0].targetVolume=="target"); std::vector<std::uint8_t> slAgain; assert(encodeSlAnim(slRead,slAgain).success && slAgain==slBytes);
     auto slTruncated=slBytes; slTruncated.pop_back(); assert(!decodeSlAnim(slTruncated,slRead).success); auto slTrailing=slBytes; slTrailing.push_back(0); assert(!decodeSlAnim(slTrailing,slRead).success);
+    SlAnimAdapter slAdapter; assert(slAdapter.descriptor().id=="secondlife-anim-1.0");
+    AvatarDocument slDocument; slDocument.slAnimations.push_back(sl);
+    const auto slPath=std::filesystem::temp_directory_path()/"uac-sl-animation-test.anim";
+    assert(slAdapter.exportFile(slDocument,slPath.string()).success); AvatarDocument slImported;
+    assert(slAdapter.importFile(slPath.string(),slImported).success && slImported.slAnimations.size()==1);
+    assert(slImported.slAnimations[0].joints[0].name=="mPelvis"); std::filesystem::remove(slPath);
     std::cout << "UAF core tests passed\n";
     return 0;
 }
