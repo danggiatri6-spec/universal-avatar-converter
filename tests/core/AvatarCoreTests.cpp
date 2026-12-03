@@ -310,6 +310,26 @@ int main() {
     auto badLlm=llmBytes;badLlm.pop_back();assert(!decodeSlLlm(badLlm,llmMesh).success);
     badLlm=llmBytes;badLlm[0]='X';assert(!decodeSlLlm(badLlm,llmMesh).success);
 
+    Skeleton slSkeleton;
+    const auto slSkeletonResult = loadSlSkeletonXml(
+        (std::filesystem::path(UAC_SOURCE_DIR) / "resources/sl/avatar_skeleton.xml").string(), slSkeleton);
+    assert(slSkeletonResult.success);
+    assert(slSkeletonResult.stats.boneCount == 133);
+    assert(slSkeletonResult.stats.collisionVolumeCount == 26);
+    assert(slSkeleton.joints.size() == 133);
+    assert(slSkeleton.joints.front().name == "mPelvis");
+    assert(!slSkeleton.joints.front().localTransform.empty());
+    assert(!slSkeleton.extensions.empty());
+
+    AvatarDocument slProfile;
+    const auto slProfileResult = loadBuiltInSlAvatarProfile(
+        (std::filesystem::path(UAC_SOURCE_DIR) / "resources/sl").string(), slProfile);
+    assert(slProfileResult.success);
+    assert(slProfile.skeletons.size() == 1);
+    assert(slProfile.skeletons[0].joints.size() == 133);
+    assert(slProfile.extensions.at("org.secondlife.profile.id") == "secondlife.classic-avatar");
+    assert(validateAvatarDocument(slProfile).empty());
+
     std::cout << "UAF core tests passed\n";
     return 0;
 }
