@@ -1,5 +1,7 @@
 #include "formats/BvhAdapter.h"
 #include <algorithm>
+#include <cctype>
+#include <cstddef>
 #include <cmath>
 #include <fstream>
 #include <iterator>
