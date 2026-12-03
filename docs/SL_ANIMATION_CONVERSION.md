@@ -107,3 +107,10 @@ Current limits: BVH export is not implemented; automatic mapping to SL's 133-bon
 A versioned explicit mapping profile is available in `SkeletonMapping.h`. It maps common BVH names (Hips, Spine, Chest, Neck, Head, standard left/right arm and leg chains) to exact native classic-SL joint names. `mapAnimationClipJoints()` remaps UAF animation tracks only when both source and target joints exist. Unmapped source channels are reported and omitted from the target-ready clip; missing target joints are separately reported. Duplicate source channels targeting the same target joint/path are rejected.
 
 This is a name/topology mapping stage, not full retargeting. The mapped clip records `rest_pose_correction=not-applied`. Coordinate-axis conversion, rest-pose basis correction, bone-length adaptation and motion-root policy must be implemented and validated against viewer behavior before exporting or applying the clip in SL. A BVH skeleton must not be assumed to match SL simply because its names were mapped.
+
+
+### BVH importer resource and hierarchy validation
+
+The BVH parser applies configurable limits before allocating animation samples: input text defaults to a 64 MiB maximum, the hierarchy defaults to 4,096 joints (including End Sites), and decoded motion data defaults to 50 million channel values. The file adapter checks file size before reading it into memory. Joint names must be unique because this initial BVH profile uses names as stable joint identifiers and parent references; ambiguous duplicate names are rejected rather than silently merged. These limits are configurable through `BvhImportOptions`.
+
+These checks protect parsing and preserve unambiguous hierarchy identity. They do not make the imported motion compatible with Second Life: axis conversion, rest-pose correction, root-motion policy and verified retargeting are still pending.
