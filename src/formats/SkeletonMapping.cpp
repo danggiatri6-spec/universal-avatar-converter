@@ -1,4 +1,5 @@
 #include "formats/SkeletonMapping.h"
+#include <algorithm>
 #include <set>
 #include <utility>
 namespace uac {
