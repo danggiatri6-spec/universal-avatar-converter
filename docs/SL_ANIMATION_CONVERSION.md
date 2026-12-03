@@ -1,0 +1,60 @@
+# Second Life / OpenSim Animation Conversion — Priority Specification
+
+Status: implementation contract for the highest-priority conversion path.
+
+## Primary objective
+
+The converter's first animation deliverable is Second Life / OpenSim animation interoperability, not generic glTF animation playback. The native .anim format is a first-class source and target format. BVH is an additional interchange route, not a replacement for .anim.
+
+Required directions:
+- SL/OpenSim .anim → UAF → BVH / glTF / VRM / other supported targets.
+- BVH / supported target animation → UAF → SL/OpenSim .anim.
+- SL .anim → UAF → SL .anim round trip without losing SL-specific metadata or silently discarding unsupported blocks.
+
+## SL-specific data that UAF must preserve
+
+The animation model must retain, at minimum:
+- Overall duration and base priority.
+- Loop enabled flag, loop-in and loop-out times.
+- Ease-in and ease-out durations.
+- Emote name and hand-pose value.
+- Per-joint animation records and each joint's own priority.
+- Independent rotation and position key streams for each joint.
+- SL joint names exactly as encoded, plus a separate canonical/mapping identifier.
+- Constraint/IK records, even if a target format cannot execute them.
+- Original quantized values or sufficient source payload to support loss-aware re-export.
+
+A generic track containing only target node, TRS values and interpolation is insufficient: it loses per-joint priority, SL loop/ease metadata, hand pose, emote and constraint semantics.
+
+## Format facts and implementation cautions
+
+The SL internal animation format is little-endian. The documented header includes version/sub-version, base priority, duration, emote name, loop range and flag, ease-in/out, hand pose and joint count. Joint records carry a joint name, per-joint priority, rotation keys and position keys. Rotation keys store a time and three quantized quaternion components; the missing quaternion component is reconstructed. Position values use a bounded range around the avatar root, with special root/pelvis semantics. Constraint blocks follow joint records.
+
+The public wiki pages contain historical descriptions that are not fully consistent. In particular, the older Anim File Format page describes time fields differently from the newer Internal Animation Format page. Implementation must follow the current open-source viewer parser/serializer (llkeyframemotion.cpp and related packer code), and use golden fixtures to settle edge cases. Do not code against a single wiki table without source verification.
+
+## Conversion rules
+
+1. Never assume SL joint names equal target skeleton node names. Use explicit, versioned mapping profiles.
+2. Preserve original joint name and raw per-joint priority even when a target format has no equivalent.
+3. Convert SL quaternion keys to normalized UAF quaternions; retain source quantized representation where needed for faithful export.
+4. Convert position channels with explicit unit, coordinate-system and root/pelvis handling. Do not apply a generic scale/axis swap without a mapping profile.
+5. Preserve loop interval and ease metadata. If a target format cannot represent them, record a conversion finding and keep them in UAF extensions.
+6. Constraints/IK must be preserved as structured data or opaque source payload. If the target cannot execute them, report that limitation; do not silently drop them.
+7. Before writing .anim, validate supported duration, output byte size, key ranges, joint counts, priorities and constraint counts against the selected SL/OpenSim target profile. Limits can vary by platform/version and must be profile-driven rather than hard-coded as universal facts.
+
+## Initial implementation sequence
+
+1. Verify binary reader/writer behavior against current open-source viewer source.
+2. Add SL-native animation data structures to UAF.
+3. Implement bounded, defensive .anim parser with malformed/truncated-file tests.
+4. Implement .anim writer and parse-write-parse tests.
+5. Add BVH import/export and SL skeleton mapping.
+6. Only then bridge the same UAF animation model to glTF/VRM/DAZ/MakeHuman.
+
+## References
+
+- [Second Life Internal Animation Format](https://wiki.secondlife.com/wiki/Internal_Animation_Format)
+- [Second Life Anim File Format](https://wiki.secondlife.com/wiki/Anim_File_Format)
+- [Second Life Animation Priority](https://wiki.secondlife.com/wiki/Animation_Priority)
+- [Second Life Animation Limits](https://wiki.secondlife.com/wiki/Limits)
+- [Second Life viewer parser: LLKeyframeMotion::deserialize](https://github.com/secondlife/viewer/blob/develop/indra/llcharacter/llkeyframemotion.cpp)
