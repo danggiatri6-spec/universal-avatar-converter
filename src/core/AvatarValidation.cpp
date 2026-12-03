@@ -129,6 +129,54 @@ std::vector<ValidationIssue> validateAvatarDocument(const AvatarDocument& docume
         }
     }
 
+    std::set<std::string> nodeIds;
+    for (std::size_t i = 0; i < document.nodes.size(); ++i) {
+        const auto& node = document.nodes[i];
+        const auto path = "nodes[" + std::to_string(i) + "]";
+        if (node.id.empty()) error("UAF045", path + ".id", "Scene node ID is required.");
+        else if (!nodeIds.insert(node.id).second) error("UAF046", path + ".id", "Scene node IDs must be unique.");
+        if (!node.localTransform.empty() && node.localTransform.size() != 16)
+            error("UAF047", path + ".localTransform", "A node local transform must contain exactly 16 column-major values.");
+        if (!node.meshId.empty() && meshIds.find(node.meshId) == meshIds.end())
+            error("UAF048", path + ".meshId", "Scene node mesh reference does not resolve.");
+        if (!node.skeletonId.empty() && skeletonIds.find(node.skeletonId) == skeletonIds.end())
+            error("UAF049", path + ".skeletonId", "Scene node skeleton reference does not resolve.");
+    }
+    for (std::size_t i = 0; i < document.nodes.size(); ++i) {
+        const auto& node = document.nodes[i];
+        if (!node.parentId.empty() && nodeIds.find(node.parentId) == nodeIds.end())
+            error("UAF050", "nodes[" + std::to_string(i) + "].parentId", "Scene node parent reference does not resolve.");
+        if (!node.parentId.empty() && node.parentId == node.id)
+            error("UAF051", "nodes[" + std::to_string(i) + "].parentId", "A scene node cannot be its own parent.");
+    }
+    std::unordered_map<std::string, std::string> parentByNode;
+    for (const auto& node : document.nodes) if (!node.id.empty()) parentByNode[node.id] = node.parentId;
+    for (const auto& node : document.nodes) {
+        std::set<std::string> chain;
+        std::string current = node.id;
+        while (!current.empty() && parentByNode.find(current) != parentByNode.end()) {
+            if (!chain.insert(current).second) {
+                error("UAF052", "nodes", "Scene node parent relationships must be acyclic.");
+                break;
+            }
+            current = parentByNode[current];
+        }
+    }
+    std::set<std::string> sceneIds;
+    for (std::size_t i = 0; i < document.scenes.size(); ++i) {
+        const auto& scene = document.scenes[i];
+        const auto path = "scenes[" + std::to_string(i) + "]";
+        if (scene.id.empty()) error("UAF053", path + ".id", "Scene ID is required.");
+        else if (!sceneIds.insert(scene.id).second) error("UAF054", path + ".id", "Scene IDs must be unique.");
+        std::set<std::string> roots;
+        for (const auto& rootId : scene.rootNodeIds) {
+            if (nodeIds.find(rootId) == nodeIds.end()) error("UAF055", path + ".rootNodeIds", "Scene root references an unknown node.");
+            if (!roots.insert(rootId).second) error("UAF056", path + ".rootNodeIds", "Scene root node IDs must be unique.");
+        }
+    }
+    if (!document.activeSceneId.empty() && sceneIds.find(document.activeSceneId) == sceneIds.end())
+        error("UAF057", "activeSceneId", "Active scene reference does not resolve.");
+
     for (std::size_t i = 0; i < document.materials.size(); ++i) {
         for (const auto& [role, textureId] : document.materials[i].textureByRole) {
             if (textureIds.find(textureId) == textureIds.end())
