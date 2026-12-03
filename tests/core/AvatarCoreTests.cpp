@@ -80,6 +80,39 @@ static std::filesystem::path writeTriangleGlb() {
     file.write(reinterpret_cast<const char*>(glb.data()), static_cast<std::streamsize>(glb.size()));
     return path;
 }
+static std::filesystem::path writeSkinnedGlb() {
+    const std::string json =
+        "{\"asset\":{\"version\":\"2.0\"},\"buffers\":[{\"byteLength\":168}],"
+        "\"bufferViews\":[{\"buffer\":0,\"byteOffset\":0,\"byteLength\":36},{\"buffer\":0,\"byteOffset\":36,\"byteLength\":12},{\"buffer\":0,\"byteOffset\":48,\"byteLength\":48},{\"buffer\":0,\"byteOffset\":96,\"byteLength\":6},{\"buffer\":0,\"byteOffset\":104,\"byteLength\":64}],"
+        "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"},{\"bufferView\":1,\"componentType\":5121,\"count\":3,\"type\":\"VEC4\"},{\"bufferView\":2,\"componentType\":5126,\"count\":3,\"type\":\"VEC4\"},{\"bufferView\":3,\"componentType\":5123,\"count\":3,\"type\":\"SCALAR\"},{\"bufferView\":4,\"componentType\":5126,\"count\":1,\"type\":\"MAT4\"}],"
+        "\"nodes\":[{\"name\":\"Root\"},{\"name\":\"Body\",\"mesh\":0,\"skin\":0}],"
+        "\"skins\":[{\"name\":\"Rig\",\"joints\":[0],\"inverseBindMatrices\":4}],"
+        "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"JOINTS_0\":1,\"WEIGHTS_0\":2},\"indices\":3}]}],"
+        "\"scenes\":[{\"nodes\":[0,1]}],\"scene\":0}";
+    std::vector<unsigned char> binary;
+    const float vertices[] = {0,0,0,1,0,0,0,1,0};
+    for (float v : vertices) appendFloat(binary,v);
+    for (int i=0;i<3;++i) { binary.push_back(0); binary.push_back(0); binary.push_back(0); binary.push_back(0); }
+    for (int i=0;i<3;++i) { appendFloat(binary,1); appendFloat(binary,0); appendFloat(binary,0); appendFloat(binary,0); }
+    appendU16(binary,0); appendU16(binary,1); appendU16(binary,2);
+    while (binary.size()<104) binary.push_back(0);
+    const float identity[] = {1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
+    for (float v : identity) appendFloat(binary,v);
+    std::string paddedJson=json;
+    while (paddedJson.size()%4) paddedJson.push_back(' ');
+    std::vector<unsigned char> glb;
+    appendU32(glb,0x46546c67); appendU32(glb,2);
+    appendU32(glb,static_cast<std::uint32_t>(12+8+paddedJson.size()+8+binary.size()));
+    appendU32(glb,static_cast<std::uint32_t>(paddedJson.size())); appendU32(glb,0x4e4f534a);
+    glb.insert(glb.end(),paddedJson.begin(),paddedJson.end());
+    appendU32(glb,static_cast<std::uint32_t>(binary.size())); appendU32(glb,0x004e4942);
+    glb.insert(glb.end(),binary.begin(),binary.end());
+    const auto path=std::filesystem::temp_directory_path()/"uac-skinned-fixture.glb";
+    std::ofstream file(path,std::ios::binary);
+    file.write(reinterpret_cast<const char*>(glb.data()),static_cast<std::streamsize>(glb.size()));
+    return path;
+}
+
 #endif
 
 int main() {
@@ -171,6 +204,21 @@ int main() {
     assert(imported.meshes[0].primitives[0].indices.size() == 3);
     assert(imported.meshes[0].primitives[0].indices[2] == 2);
     std::filesystem::remove(fixture);
+
+    const auto skinnedFixture = writeSkinnedGlb();
+    AvatarDocument skinned;
+    const auto skinResult = gltf.importFile(skinnedFixture.string(), skinned);
+    assert(skinResult.success);
+    assert(skinned.skeletons.size() == 1);
+    assert(skinned.skeletons[0].joints.size() == 1);
+    assert(skinned.skeletons[0].joints[0].inverseBindMatrix.size() == 16);
+    assert(skinned.meshes[0].primitives[0].skeletonId == skinned.skeletons[0].id);
+    assert(skinned.meshes[0].primitives[0].skinWeights.size() == 3);
+    assert(skinned.meshes[0].primitives[0].skinWeights[0].size() == 1);
+    assert(skinned.meshes[0].primitives[0].skinWeights[0][0].jointId == skinned.skeletons[0].joints[0].id);
+    assert(skinned.meshes[0].primitives[0].skinWeights[0][0].weight == 1.0);
+    assert(validateAvatarDocument(skinned).empty());
+    std::filesystem::remove(skinnedFixture);
 
     AvatarDocument rejected;
     const auto exportResult = gltf.exportFile(imported, "not-written.glb");
