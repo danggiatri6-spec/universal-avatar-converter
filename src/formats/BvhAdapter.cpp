@@ -7,7 +7,6 @@
 #include <iterator>
 #include <sstream>
 #include <set>
-#include <limits>
 #include <utility>
 #include <vector>
 namespace uac {
@@ -85,7 +84,7 @@ BvhParseResult parseBvhText(const std::string& text,const BvhImportOptions& opt)
 }
 const FormatDescriptor& BvhAdapter::descriptor()const{static const FormatDescriptor d{"bvh","Biovision Hierarchy", {".bvh"},{{"skeleton",FeatureSupport::Full,FeatureSupport::Unsupported,"Hierarchy and offsets import; export not implemented."},{"animation",FeatureSupport::Partial,FeatureSupport::Unsupported,"Position and Euler rotation channels import to UAF."}}};return d;}
 AdapterResult BvhAdapter::importFile(const std::string& path,AvatarDocument& output)const{
- AdapterResult r;std::ifstream f(path,std::ios::binary);if(!f){r.error="Unable to open BVH file.";return r;}std::string s((std::istreambuf_iterator<char>(f)),{});auto parsed=parseBvhText(s);if(!parsed.success){r.error=parsed.error;return r;}
+ AdapterResult r;std::ifstream f(path,std::ios::binary);if(!f){r.error="Unable to open BVH file.";return r;}f.seekg(0,std::ios::end);const auto fileSize=f.tellg();if(fileSize<0||static_cast<std::uint64_t>(fileSize)>BvhImportOptions{}.maxInputBytes){r.error="BVH input exceeds the configured byte limit.";return r;}f.seekg(0,std::ios::beg);std::string s((std::istreambuf_iterator<char>(f)),{});auto parsed=parseBvhText(s);if(!parsed.success){r.error=parsed.error;return r;}
  output.skeletons.push_back(std::move(parsed.skeleton));output.animations.push_back(std::move(parsed.animation));r.success=true;return r;
 }
 AdapterResult BvhAdapter::exportFile(const AvatarDocument&,const std::string&)const{AdapterResult r;r.error="BVH export is not implemented yet; import is supported.";return r;}
