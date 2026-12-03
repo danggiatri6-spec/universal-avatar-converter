@@ -118,7 +118,7 @@ struct SlAnimRotationKey { std::uint16_t time{0}; std::array<std::uint16_t, 3> r
 struct SlAnimPositionKey { std::uint16_t time{0}; std::array<std::uint16_t, 3> position{{0, 0, 0}}; };
 struct SlAnimJoint { std::string name; std::int32_t priority{0}; std::vector<SlAnimRotationKey> rotationKeys; std::vector<SlAnimPositionKey> positionKeys; };
 struct SlAnimConstraint { std::uint8_t chainLength{0}; std::uint8_t type{0}; std::string sourceVolume; Vec3 sourceOffset; std::string targetVolume; Vec3 targetOffset; Vec3 targetDirection; float easeInStart{0}; float easeInStop{0}; float easeOutStart{0}; float easeOutStop{0}; };
-struct SlAnimation { std::uint16_t version{1}; std::uint16_t subVersion{0}; std::uint16_t basePriority{0}; float duration{0}; std::string emoteName; float loopInPoint{0}; float loopOutPoint{0}; std::int32_t loop{0}; float easeInDuration{0}; float easeOutDuration{0}; std::uint32_t handPose{0}; std::vector<SlAnimJoint> joints; std::vector<SlAnimConstraint> constraints; };
+struct SlAnimation { std::uint16_t version{1}; std::uint16_t subVersion{0}; std::int32_t basePriority{0}; float duration{0}; std::string emoteName; float loopInPoint{0}; float loopOutPoint{0}; std::int32_t loop{0}; float easeInDuration{0}; float easeOutDuration{0}; std::uint32_t handPose{0}; std::vector<SlAnimJoint> joints; std::vector<SlAnimConstraint> constraints; };
 struct Provenance {
     std::string sourceFormat;
     std::string sourceApplication;
