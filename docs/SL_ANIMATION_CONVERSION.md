@@ -66,3 +66,8 @@ The repository now contains native UAF SL animation structures and a bounded ver
 The codec rejects unsupported versions, truncated records, excessive counts, unterminated strings, non-finite floats and trailing bytes. This is a binary codec milestone, not yet a complete viewer-equivalent validator or skeleton-aware converter. Quaternion reconstruction, time/position dequantization helpers, avatar joint-name validation, target-specific SL limits and real-world golden .anim fixtures remain next.
 
 The `.anim` codec is exposed through a native `SlAnimAdapter` implementing the common format-adapter interface. File import appends one native SL animation to UAF; file export currently requires exactly one native SL animation. This adapter deliberately does not claim skeleton retargeting or cross-format motion conversion.
+
+
+## Quantized key interpretation
+
+Helper functions decode SL U16 key times to seconds, rotation triples to the viewer's compressed quaternion representation (x/y/z plus reconstructed non-negative w), and position triples over the viewer's ±5 meter quantization range. Raw U16 triplets remain authoritative for exact re-export. Quantized times can collide; the Viewer stores decoded keys in a time-keyed map, so later duplicate timestamps replace earlier values during playback. The codec preserves duplicates in file order; future conversion-to-track code must make this last-key-wins behavior explicit.
