@@ -65,3 +65,17 @@ Acceptance: every conversion transformation is explicit, testable and recorded.
 - Asset inspector, mapping editor, preview and batch conversion.
 - Windows x64 portable ZIP first; macOS and Linux later.
 - Reproducible builds and dependency/license notices.
+
+
+## Phase 1B — Built-in Second Life avatar resources
+
+- [x] Bundle the official classic avatar skeleton XML (133 declared bones, 26 collision volumes; includes extended/Bento definitions).
+- [x] Bundle the official avatar appearance definition XML (shape/deformation parameters and attachment points).
+- [x] Add a versioned classic-avatar profile manifest and provenance/license notice.
+- [x] Package resources beside CMake build output and install them with the application.
+- [ ] Implement a defensive legacy .llm mesh reader for head, upper-body, lower-body and eye assets.
+- [ ] Extract and validate the official per-vertex UV coordinates; add UV-island visualization and texture-region metadata.
+- [ ] Bundle permitted base mesh resources with complete per-file provenance and license checks.
+- [ ] Add selectable profiles for classic SL, Bento/extended SL and OpenSimulator variants.
+
+Acceptance: a clean installation can load a versioned built-in SL profile, enumerate its skeleton and collision volumes, and inspect the head/body base meshes and UVs without requiring users to locate viewer files manually.
