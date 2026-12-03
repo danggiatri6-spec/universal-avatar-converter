@@ -4,7 +4,7 @@
 #include "formats/SlAnimCodec.h"
 #include "formats/SlAnimAdapter.h"
 #include "formats/SlLlmCodec.h"
-#include "formats/SlLlmCodec.h"
+#include "formats/SlLlmAdapter.h"
 #ifdef UAC_ENABLE_GLTF
 #include "formats/CgltfAdapter.h"
 #endif
@@ -292,6 +292,20 @@ int main() {
     assert(decodeSlLlm(llmBytes,llmMesh).success);
     assert(llmMesh.positions.size()==3 && llmMesh.indices.size()==3);
     assert(llmMesh.texCoords.size()==3 && std::abs(llmMesh.texCoords[2].y-0.8)<0.0001);
+
+    const auto llmPath=std::filesystem::temp_directory_path()/"uac-sl-base-mesh.llm";
+    { std::ofstream out(llmPath,std::ios::binary); out.write(reinterpret_cast<const char*>(llmBytes.data()),static_cast<std::streamsize>(llmBytes.size())); }
+    SlLlmAdapter llmAdapter;
+    assert(llmAdapter.descriptor().id=="secondlife-llm-1.0");
+    AvatarDocument slMeshDocument;
+    const auto llmImport=llmAdapter.importFile(llmPath.string(),slMeshDocument);
+    assert(llmImport.success);
+    assert(slMeshDocument.meshes.size()==1);
+    assert(slMeshDocument.meshes[0].primitives[0].positions.size()==3);
+    assert(slMeshDocument.meshes[0].primitives[0].uvSets.at("sl_uv0").size()==3);
+    assert(!llmAdapter.exportFile(slMeshDocument,"unsupported.llm").success);
+    std::filesystem::remove(llmPath);
+
     auto badLlm=llmBytes;badLlm.pop_back();assert(!decodeSlLlm(badLlm,llmMesh).success);
     badLlm=llmBytes;badLlm[0]='X';assert(!decodeSlLlm(badLlm,llmMesh).success);
 
