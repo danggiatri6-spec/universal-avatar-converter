@@ -79,3 +79,10 @@ UAF validation now checks native SL animation duration, loop ranges, ease durati
 ## Native skeleton channel binding
 
 The converter now provides an exact, case-sensitive binding stage from each native `.anim` joint channel name to the built-in SL skeleton's stable UAF joint ID. It rejects ambiguous duplicate skeleton names and duplicate animation channels. Channels not present in the selected skeleton are retained in the native animation model and listed as unmatched; the binder never guesses aliases or silently remaps names. This is the safe foundation for later animation preview, Bento compatibility reporting and explicit cross-rig retargeting.
+
+
+## Decoded skeleton-bound tracks
+
+A decoded-track projection is now available through `decodeSlAnimationTracks()`. It binds channels by exact native SL joint name and exposes decoded rotation quaternions and position samples in seconds/meters while retaining each channel's priority. Samples are ordered by decoded timestamp; if multiple quantized keys resolve to the same timestamp, the later source key wins, matching the viewer's time-keyed playback behavior.
+
+This projection does not replace the native `SlAnimation` record. The native record remains authoritative for byte-preserving .anim export and all SL-only metadata. Unknown animation channels are returned as unmatched names and remain untouched in the original animation. No axis conversion, root/pelvis reinterpretation, retargeting, interpolation selection, or IK execution is performed at this stage. Those require viewer-source verification and an explicit target-rig profile.
