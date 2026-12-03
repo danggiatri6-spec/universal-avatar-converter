@@ -16,3 +16,8 @@ This matrix describes implementation status, not theoretical format capability.
 ## Current glTF implementation limits
 
 The importer uses cgltf 1.15 and remains import-only. It imports mesh geometry, materials, morph deltas, skeletons, joint hierarchy, inverse bind matrices, vertex influence sets, scene-node hierarchy, node-local transforms, mesh-instance references and scene roots. Animation, embedded image extraction, unknown extension preservation, complete multiple-skin mesh instancing semantics and export are not implemented. Unsupported features are recorded in a conversion report rather than presented as full compatibility.
+
+
+## Built-in SL avatar resources
+
+The classic SL profile currently includes the viewer-sourced `avatar_skeleton.xml` and `avatar_lad.xml` definitions, plus a versioned manifest. It declares the viewer skeleton's 133 bones and 26 collision volumes and describes the classic head, upper-body and lower-body UV texture regions. Official `.llm` mesh binaries and extracted UV arrays are not yet bundled, so the base geometry/UV portion is not complete. See [SL avatar profile](SL_AVATAR_PROFILE.md).
