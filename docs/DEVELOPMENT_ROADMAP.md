@@ -11,7 +11,7 @@
 
 Acceptance: clean CMake configure/build and passing core tests on Windows and Linux.
 
-## Phase 1 — glTF / GLB round trip
+## Phase 1 — Second Life animation conversion (highest priority)\n\n- [ ] Implement a dedicated SL/OpenSim .anim binary reader and writer from verified viewer-format behavior.\n- [ ] Model SL animation metadata: duration, loop range/flag, ease-in/out, emote/hand pose, base priority and per-joint priority.\n- [ ] Preserve per-joint rotation and position key streams, including SL quantization and quaternion reconstruction rules.\n- [ ] Preserve and report constraint/IK blocks; do not silently drop them.\n- [ ] Import/export BVH as an intermediate interchange path with explicit SL skeleton mapping and rest-pose handling.\n- [ ] Add golden fixtures from legally usable sample animations and byte-level round-trip tests.\n- [ ] Add conversion reports for unsupported Bento joints, constraints, root translation and target-format losses.\n\nAcceptance: known .anim fixtures decode correctly; SL metadata and per-joint channels survive UAF round trips; output .anim is structurally validated and size/length limits are checked.\n\n## Phase 2 — glTF / GLB round trip
 
 - [x] Integrate cgltf 1.15 under its MIT license.
 - [x] Import triangle-list geometry, normals, tangents, indices and TEXCOORD_n sets.
@@ -29,7 +29,7 @@ Acceptance: clean CMake configure/build and passing core tests on Windows and Li
 
 Acceptance: deterministic fixture-based import/export tests and a complete conversion report. Current implementation is import-only; it is not a complete round-trip adapter.
 
-## Phase 2 — Conversion and compatibility engine
+## Phase 3 — Conversion and compatibility engine
 
 - Coordinate-system and unit conversion.
 - Skeleton mapping profiles.
@@ -40,26 +40,26 @@ Acceptance: deterministic fixture-based import/export tests and a complete conve
 
 Acceptance: every conversion transformation is explicit, testable and recorded.
 
-## Phase 3 — VRM
+## Phase 4 — VRM
 
 - Support VRM 0.x and VRM 1.0 as distinct versions.
 - Preserve humanoid mapping, expressions, look-at, spring-bone and material extension data.
 - Test round trips separately for each version.
 
-## Phase 4 — MakeHuman and DAZ
+## Phase 5 — MakeHuman and DAZ
 
 - MakeHuman: mesh, UV, skeleton, MHMAT and TARGET workflows.
 - DAZ: document/asset relationship inspection, geometry, UV, materials, rigging and morph assets.
 - Keep native extensions when a concept has no portable UAF equivalent.
 
-## Phase 5 — Second Life
+## Phase 6 — Second Life avatar/mesh integration
 
 - Research and implement lawful asset import paths.
 - Support classic avatar texture/bake channels, BoM-related metadata and rigged mesh where available.
 - Preserve platform-specific skeleton and material conventions.
 - Never bypass permissions or access controls.
 
-## Phase 6 — Desktop application and distribution
+## Phase 7 — Desktop application and distribution
 
 - Qt 6 desktop UI.
 - Asset inspector, mapping editor, preview and batch conversion.
