@@ -121,6 +121,19 @@ int main() {
     document.name = "Test Avatar";
     assert(validateAvatarDocument(document).empty());
 
+    AvatarDocument sceneValidation;
+    sceneValidation.id = "scene-validation";
+    SceneNode sceneNodeA; sceneNodeA.id = "node-a"; sceneNodeA.parentId = "node-b";
+    SceneNode sceneNodeB; sceneNodeB.id = "node-b"; sceneNodeB.parentId = "node-a";
+    sceneValidation.nodes = {sceneNodeA, sceneNodeB};
+    Scene sceneRecord; sceneRecord.id = "scene-main"; sceneRecord.rootNodeIds = {"missing-node"};
+    sceneValidation.scenes.push_back(sceneRecord);
+    sceneValidation.activeSceneId = "missing-scene";
+    const auto sceneIssues = validateAvatarDocument(sceneValidation);
+    assert(hasCode(sceneIssues, "UAF052"));
+    assert(hasCode(sceneIssues, "UAF055"));
+    assert(hasCode(sceneIssues, "UAF057"));
+
     Material material;
     material.id = "mat-body";
     document.materials.push_back(material);
@@ -212,6 +225,12 @@ int main() {
     assert(skinned.skeletons.size() == 1);
     assert(skinned.skeletons[0].joints.size() == 1);
     assert(skinned.skeletons[0].joints[0].inverseBindMatrix.size() == 16);
+    assert(skinned.nodes.size() == 2);
+    assert(skinned.nodes[1].meshId == skinned.meshes[0].id);
+    assert(skinned.nodes[1].skeletonId == skinned.skeletons[0].id);
+    assert(skinned.scenes.size() == 1);
+    assert(skinned.activeSceneId == skinned.scenes[0].id);
+    assert(skinned.scenes[0].rootNodeIds.size() == 2);
     assert(skinned.meshes[0].primitives[0].skeletonId == skinned.skeletons[0].id);
     assert(skinned.meshes[0].primitives[0].skinWeights.size() == 3);
     assert(skinned.meshes[0].primitives[0].skinWeights[0].size() == 1);
