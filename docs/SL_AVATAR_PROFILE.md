@@ -56,3 +56,12 @@ The adapter intentionally does not export `.llm` yet. This prevents writing inco
 ## Current implementation boundary
 
 The parser and adapter are code-complete for the base-mesh layout represented by the checked-in synthetic fixture. This does **not** mean official SL binary mesh assets are bundled: the profile still needs the upstream base mesh files to be added as packaged resources after binary-source retrieval and redistribution review. LOD decoding, a runtime XML skeleton loader, packed skin-weight expansion, and the desktop profile-selection UI remain outstanding.
+
+
+## Runtime skeleton/profile loader
+
+`SlSkeletonProfile` now parses the bundled `avatar_skeleton.xml` at runtime and builds a UAF `Skeleton` with the native joint names, nested parent hierarchy and local transforms. Joint aliases, support class, pivot metadata and collision-volume records are retained in namespaced skeleton extensions. The loader checks the XML root and declared bone/collision counts, rejects malformed or non-finite transform values, bounds input size, and only replaces the output on success.
+
+`loadBuiltInSlAvatarProfile` loads the versioned `profile.json` and skeleton XML as one transaction, preserving the manifest verbatim in the document extension map and attaching source provenance. This is now tested against the actual bundled 133-bone/26-collision-volume XML rather than a synthetic skeleton.
+
+The appearance definition (`avatar_lad.xml`) is still bundled but is not yet parsed into shape sliders/attachment-point runtime structures. The XML transform conversion currently treats Linden `rot` as XYZ Euler radians; this convention must be verified against the viewer's LLJoint loading code before using the generated transforms for production animation retargeting. Inverse bind matrices are not present in this XML and are not fabricated.
