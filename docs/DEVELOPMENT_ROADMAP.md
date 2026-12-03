@@ -93,3 +93,6 @@ Acceptance: every conversion transformation is explicit, testable and recorded.
 - [ ] Add selectable profiles for classic SL, Bento/extended SL and OpenSimulator variants.\n- [x] Parse the built-in Linden skeleton XML into a UAF Skeleton, including 133 joints, parent hierarchy, local transforms, aliases/support metadata and 26 collision-volume records.\n- [x] Load the versioned classic SL profile manifest and skeleton transactionally into an AvatarDocument.
 
 Acceptance: a clean installation can load a versioned built-in SL profile, enumerate its skeleton and collision volumes, and inspect the head/body base meshes and UVs without requiring users to locate viewer files manually.
+
+- [x] Add opt-in local bind-pose rotation correction and conservative BVH-to-SL translation-channel handling.
+- [ ] Verify BVH/SL axis conventions and animation rotation semantics against viewer source and golden fixtures.
