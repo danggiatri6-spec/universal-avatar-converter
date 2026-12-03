@@ -80,6 +80,7 @@ struct Skeleton {
     std::vector<Joint> joints;
     std::string coordinateSystem;
     std::string bindPoseDescription;
+    std::map<std::string, std::string> extensions;
 };
 
 struct SceneNode {
