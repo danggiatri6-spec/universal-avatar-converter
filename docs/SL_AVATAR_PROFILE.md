@@ -1,0 +1,40 @@
+# Built-in Second Life Avatar Profile
+
+## Goal
+
+The converter ships a versioned SL avatar reference profile so animation conversion, skeleton mapping, mesh inspection and texture/UV workflows use a common canonical reference. It is a selectable profile, not a global assumption for every OpenSimulator grid or third-party body.
+
+## Resources currently bundled
+
+- `resources/sl/avatar_skeleton.xml`: official viewer skeleton definition, version 2.0, declaring 133 bones and 26 collision volumes. It includes the legacy and extended/Bento bone definitions.
+- `resources/sl/avatar_lad.xml`: official viewer avatar appearance definition, including shape/deformation parameters and attachment-point definitions.
+- `resources/sl/profile.json`: versioned profile manifest, provenance, source revision, UV-region contract and mesh resource inventory.
+
+The resource files are from the Second Life Viewer repository at revision `599844c9423397ad3b282ba7c8018f1ba73f5d4f`. See `resources/sl/THIRD_PARTY_NOTICES.txt` and `resources/sl/LICENSE-LGPL-2.1.txt`.
+
+## UV strategy
+
+The canonical SL UV coordinates are part of the official avatar mesh assets, not merely a painted template. The profile separates the classic texture regions:
+- Head
+- Upper body
+- Lower body
+
+The converter must read the actual per-vertex UV arrays from the corresponding mesh resources, preserve UV seams/islands, and expose them for inspection. It must not invent UVs by stretching a screenshot/template over the model.
+
+## Mesh packaging status
+
+The upstream viewer stores its classic base geometry in legacy `.llm` files, including `avatar_head.llm`, `avatar_upper_body.llm`, `avatar_lower_body.llm` and `avatar_eye.llm`. These binaries are not yet included in this commit. The next stage is a dedicated, defensive `.llm` reader, extraction of vertex/normal/UV/topology data, fixture tests, and a per-file redistribution/license review before bundling the mesh binaries.
+
+## Compatibility rules
+
+- Keep the classic SL skeleton separate from Bento/extended skeleton variants in profile metadata.
+- Never silently map a missing joint to a similarly named joint.
+- Keep exact native joint names and a separate canonical mapping identifier.
+- Treat collision volumes as rig metadata, not deforming mesh joints.
+- Keep shape sliders/parameters from `avatar_lad.xml` separate from mesh vertex data.
+- Allow OpenSimulator grid-specific skeleton and appearance profiles.
+- Do not package third-party marketplace mesh bodies or user content without permission.
+
+## Build integration
+
+CMake copies `resources/sl` to the build output's `resources/sl` directory and installs the same resource directory. The desktop application's runtime profile loader will be implemented alongside the XML/.llm resource readers.
