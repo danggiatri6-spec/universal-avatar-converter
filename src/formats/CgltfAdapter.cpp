@@ -269,6 +269,14 @@ AdapterResult CgltfAdapter::importFile(const std::string& path, AvatarDocument& 
             }
 
             bool hasPosition = false;
+            const cgltf_skin* assignedSkin = nullptr;
+            const auto skinFound = skinByMesh.find(&sourceMesh);
+            if (skinFound != skinByMesh.end() && ambiguousSkinnedMeshes.find(&sourceMesh) == ambiguousSkinnedMeshes.end()) {
+                assignedSkin = skinFound->second;
+                primitive.skeletonId = skeletonIds[assignedSkin];
+            }
+            std::map<cgltf_size, const cgltf_accessor*> jointAccessors;
+            std::map<cgltf_size, const cgltf_accessor*> weightAccessors;
             for (cgltf_size a = 0; a < sourcePrimitive.attributes_count; ++a) {
                 const auto& attribute = sourcePrimitive.attributes[a];
                 if (attribute.type == cgltf_attribute_type_position) {
@@ -302,11 +310,10 @@ AdapterResult CgltfAdapter::importFile(const std::string& path, AvatarDocument& 
                     addFinding(result.report, ConversionDisposition::Unsupported, "vertex-colors",
                                primitivePath + ".attributes.COLOR_" + std::to_string(attribute.index), "",
                                "Vertex color attributes are not represented in the current UAF core model.");
-                } else if (attribute.type == cgltf_attribute_type_joints ||
-                           attribute.type == cgltf_attribute_type_weights) {
-                    addFinding(result.report, ConversionDisposition::Unsupported, "skinning-attributes",
-                               primitivePath + ".attributes", "",
-                               "JOINTS_n and WEIGHTS_n are not imported in this milestone.");
+                } else if (attribute.type == cgltf_attribute_type_joints) {
+                    jointAccessors[attribute.index] = attribute.data;
+                } else if (attribute.type == cgltf_attribute_type_weights) {
+                    weightAccessors[attribute.index] = attribute.data;
                 } else if (attribute.type == cgltf_attribute_type_custom) {
                     addFinding(result.report, ConversionDisposition::Unsupported, "custom-vertex-attribute",
                                primitivePath + ".attributes." + (attribute.name ? attribute.name : "custom"), "",
@@ -317,6 +324,56 @@ AdapterResult CgltfAdapter::importFile(const std::string& path, AvatarDocument& 
                 result.error = "Primitive is missing a valid POSITION accessor at " + primitivePath + ".";
                 cleanup();
                 return result;
+            }
+
+            if (!jointAccessors.empty() || !weightAccessors.empty()) {
+                if (!assignedSkin) {
+                    addFinding(result.report, ConversionDisposition::Unsupported, "skinning-attributes", primitivePath + ".attributes", "", "Vertex skin attributes have no unambiguous node/skin association; influences were not assigned.");
+                } else if (jointAccessors.size() != weightAccessors.size()) {
+                    addFinding(result.report, ConversionDisposition::Unsupported, "incomplete-skin-attributes", primitivePath + ".attributes", "", "JOINTS_n and WEIGHTS_n sets do not match; influences were not imported.");
+                } else {
+                    bool valid = true;
+                    for (const auto& item : jointAccessors) {
+                        auto wi = weightAccessors.find(item.first);
+                        if (!item.second || wi == weightAccessors.end() || !wi->second ||
+                            cgltf_num_components(item.second->type) != 4 ||
+                            cgltf_num_components(wi->second->type) != 4 ||
+                            item.second->count != primitive.positions.size() ||
+                            wi->second->count != primitive.positions.size()) valid = false;
+                    }
+                    if (!valid) { result.error = "Invalid or mismatched JOINTS_n/WEIGHTS_n accessors at " + primitivePath + "."; cleanup(); return result; }
+                    const auto& jointMap = jointIdsBySkin[assignedSkin];
+                    primitive.skinWeights.resize(primitive.positions.size());
+                    bool normalized = false;
+                    for (std::size_t v = 0; v < primitive.positions.size(); ++v) {
+                        auto& influences = primitive.skinWeights[v];
+                        double sum = 0.0;
+                        for (const auto& item : jointAccessors) {
+                            const auto set = item.first;
+                            const auto* ja = item.second;
+                            const auto* wa = weightAccessors[set];
+                            cgltf_float weights[4]{};
+                            if (!cgltf_accessor_read_float(wa, v, weights, 4)) { result.error = "Unable to decode WEIGHTS accessor at " + primitivePath + "."; cleanup(); return result; }
+                            for (cgltf_size k = 0; k < 4; ++k) {
+                                const auto ji = cgltf_accessor_read_index(ja, v * 4 + k);
+                                if (weights[k] <= 0.0f) continue;
+                                if (ji >= assignedSkin->joints_count) { result.error = "JOINTS accessor references a joint outside the assigned skin at " + primitivePath + "."; cleanup(); return result; }
+                                const auto* node = assignedSkin->joints[ji];
+                                const auto id = jointMap.find(node);
+                                if (id == jointMap.end()) { result.error = "Skin joint mapping failed at " + primitivePath + "."; cleanup(); return result; }
+                                influences.push_back({id->second, static_cast<double>(weights[k])});
+                                sum += weights[k];
+                            }
+                        }
+                        if (sum > 0.0 && std::abs(sum - 1.0) > 1e-5) {
+                            for (auto& influence : influences) influence.weight /= sum;
+                            normalized = true;
+                        }
+                    }
+                    if (normalized) addFinding(result.report, ConversionDisposition::Converted, "skin-weight-normalization",
+                        primitivePath + ".attributes.WEIGHTS_n", primitivePath + ".skinWeights",
+                        "Per-vertex weights were normalized to a total of 1.0.");
+                }
             }
 
             if (sourcePrimitive.indices) {
