@@ -15,6 +15,7 @@ add_library(uac_core
     src/core/AvatarValidation.cpp
     src/formats/SlAnimCodec.cpp
     src/formats/SlAnimAdapter.cpp
+    src/formats/SlLlmCodec.cpp
 )
 target_include_directories(uac_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
