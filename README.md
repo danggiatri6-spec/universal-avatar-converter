@@ -52,3 +52,8 @@ Early architecture foundation. No production format adapter is claimed complete 
 ## Licensing
 
 A project license will be selected after reviewing the licenses of planned dependencies and the intended distribution model. Third-party avatar assets remain subject to their own licenses and permissions.
+
+
+## Current glTF importer milestone
+
+The first import-only glTF 2.0 / GLB adapter is implemented using MIT-licensed cgltf 1.15. It currently imports core triangle geometry, vertex attributes, UV sets, metallic-roughness material data and morph position/normal deltas. Unsupported features are recorded in a conversion report. See [GLB importer scope](docs/GLTF_IMPORTER.md). Skinning, scene transforms, animation, embedded image extraction, extension preservation and export are still pending.
