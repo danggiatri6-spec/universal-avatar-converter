@@ -93,3 +93,10 @@ This projection does not replace the native `SlAnimation` record. The native rec
 `AnimationClip` and `AnimationTrack` now provide a format-neutral representation for duration, loop range/state, ease durations, clip priority, joint-targeted translation and quaternion rotation channels. `convertSlAnimationToUaf()` projects decoded SL channels into these structures and keeps SL-specific values in namespaced extensions (including native joint name, per-joint priority, version, hand pose and constraint count). Unmatched native joint channels are reported and remain present in the source `SlAnimation`.
 
 This is a first portable projection, not a promise of lossless interchange with every target. SL constraints/IK records remain available only in the retained native record; interpolation, scale/morph channels, axis conversion, retargeting and BVH import are not implemented yet. Keep the original `SlAnimation` alongside the UAF clip when round-tripping to SL.
+
+
+## BVH import
+
+A first BVH text importer is available through `BvhAdapter` and `parseBvhText()`. It reads ROOT/JOINT hierarchy, OFFSET values, End Sites, CHANNELS, frame count/time and per-frame channel values. Translation channels are scaled into meters (default input scale: centimeters); Euler rotation channels are composed in declared channel order and stored as normalized quaternions. The importer creates a BVH-native skeleton and UAF animation clip.
+
+Current limits: BVH export is not implemented; automatic mapping to SL's 133-bone skeleton, rest-pose retargeting, coordinate-axis conversion, interpolation metadata and golden real-world BVH fixtures remain future work. The importer deliberately does not claim that a BVH skeleton is already compatible with SL.
