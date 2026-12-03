@@ -20,7 +20,7 @@ Acceptance: clean CMake configure/build and passing core tests on Windows and Li
 - [x] Expose SL quantized key dequantization helpers and a native .anim file adapter.
 - [ ] Import/export BVH as an intermediate interchange path with explicit SL skeleton mapping and rest-pose handling.
 - [ ] Add golden fixtures from legally usable sample animations and byte-level round-trip tests.
-- [ ] Add conversion reports for unsupported Bento joints, constraints, root translation and target-format losses.
+- [x] Add exact native joint-name binding from SL animation channels to the built-in SL skeleton; unmatched channels remain preserved and are explicitly reported.\n- [ ] Add conversion reports for unsupported Bento joints, constraints, root translation and target-format losses.
 
 Acceptance: known .anim fixtures decode correctly; SL metadata and per-joint channels survive UAF round trips; output .anim is structurally validated and size/length limits are checked.
 
