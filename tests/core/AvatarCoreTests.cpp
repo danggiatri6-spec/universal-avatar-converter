@@ -8,6 +8,7 @@
 #include "formats/SlSkeletonProfile.h"
 #include "formats/SlAnimSkeletonBinding.h"
 #include "formats/SlAnimDecodedTracks.h"
+#include "formats/AnimationConversion.h"
 #ifdef UAC_ENABLE_GLTF
 #include "formats/CgltfAdapter.h"
 #endif
@@ -358,6 +359,20 @@ int main() {
     assert(decodedTracks.tracks[0].rotations[0].timeSeconds <= decodedTracks.tracks[0].rotations[1].timeSeconds);
     assert(decodedTracks.tracks[0].positions.size() == 2);
     assert(decodedTracks.unmatchedJointNames.size() == 1);
+
+    const auto portableClip = convertSlAnimationToUaf(
+        decodedAnimation, slSkeleton, "clip-test", "SL Test Clip");
+    assert(portableClip.success);
+    assert(portableClip.clip.id == "clip-test");
+    assert(portableClip.clip.durationSeconds == decodedAnimation.duration);
+    assert(portableClip.clip.tracks.size() == 2);
+    assert(portableClip.clip.tracks[0].targetJointId == "sl:mPelvis");
+    assert(portableClip.clip.tracks[0].path == AnimationChannelPath::Rotation);
+    assert(portableClip.clip.tracks[0].rotationKeys.size() == 2);
+    assert(portableClip.clip.tracks[1].path == AnimationChannelPath::Translation);
+    assert(portableClip.clip.tracks[1].vectorKeys.size() == 2);
+    assert(portableClip.unmatchedJointNames.size() == 1);
+
 
 
     AvatarDocument slProfile;
