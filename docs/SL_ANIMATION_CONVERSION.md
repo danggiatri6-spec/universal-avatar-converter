@@ -86,3 +86,10 @@ The converter now provides an exact, case-sensitive binding stage from each nati
 A decoded-track projection is now available through `decodeSlAnimationTracks()`. It binds channels by exact native SL joint name and exposes decoded rotation quaternions and position samples in seconds/meters while retaining each channel's priority. Samples are ordered by decoded timestamp; if multiple quantized keys resolve to the same timestamp, the later source key wins, matching the viewer's time-keyed playback behavior.
 
 This projection does not replace the native `SlAnimation` record. The native record remains authoritative for byte-preserving .anim export and all SL-only metadata. Unknown animation channels are returned as unmatched names and remain untouched in the original animation. No axis conversion, root/pelvis reinterpretation, retargeting, interpolation selection, or IK execution is performed at this stage. Those require viewer-source verification and an explicit target-rig profile.
+
+
+## Portable UAF animation clips
+
+`AnimationClip` and `AnimationTrack` now provide a format-neutral representation for duration, loop range/state, ease durations, clip priority, joint-targeted translation and quaternion rotation channels. `convertSlAnimationToUaf()` projects decoded SL channels into these structures and keeps SL-specific values in namespaced extensions (including native joint name, per-joint priority, version, hand pose and constraint count). Unmatched native joint channels are reported and remain present in the source `SlAnimation`.
+
+This is a first portable projection, not a promise of lossless interchange with every target. SL constraints/IK records remain available only in the retained native record; interpolation, scale/morph channels, axis conversion, retargeting and BVH import are not implemented yet. Keep the original `SlAnimation` alongside the UAF clip when round-tripping to SL.
