@@ -8,6 +8,7 @@
 #endif
 
 #include <cassert>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
@@ -252,7 +253,8 @@ int main() {
     SlAnimConstraint sc; sc.chainLength=2; sc.sourceVolume="source"; sc.targetVolume="target"; sc.targetDirection={0,1,0}; sl.constraints.push_back(sc);
     std::vector<std::uint8_t> slBytes; assert(encodeSlAnim(sl,slBytes).success); assert(slBytes.size()>12 && slBytes[4]==44 && slBytes[5]==1 && slBytes[6]==0 && slBytes[7]==0); SlAnimation slRead; assert(decodeSlAnim(slBytes,slRead).success);
     assert(slRead.duration==sl.duration && slRead.basePriority==300 && slRead.loop==1 && slRead.joints.size()==1 && slRead.joints[0].rotationKeys[0].rotation[2]==3000);
-    assert(slRead.constraints.size()==1 && slRead.constraints[0].targetVolume=="target"); std::vector<std::uint8_t> slAgain; assert(encodeSlAnim(slRead,slAgain).success && slAgain==slBytes);
+    assert(slRead.constraints.size()==1 && slRead.constraints[0].targetVolume=="target");
+    assert(decodeSlAnimTime(65535,slRead.duration)==slRead.duration); const auto decodedRot=decodeSlAnimRotation({{32768,32768,32768}}); assert(decodedRot.w>0.99); const auto decodedPos=decodeSlAnimPosition({{32768,32768,32768}}); assert(std::abs(decodedPos.x)<0.001); std::vector<std::uint8_t> slAgain; assert(encodeSlAnim(slRead,slAgain).success && slAgain==slBytes);
     auto slTruncated=slBytes; slTruncated.pop_back(); assert(!decodeSlAnim(slTruncated,slRead).success); auto slTrailing=slBytes; slTrailing.push_back(0); assert(!decodeSlAnim(slTrailing,slRead).success);
     SlAnimAdapter slAdapter; assert(slAdapter.descriptor().id=="secondlife-anim-1.0");
     AvatarDocument slDocument; slDocument.slAnimations.push_back(sl);
