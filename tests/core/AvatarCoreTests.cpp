@@ -4,6 +4,7 @@
 #include "formats/SlAnimCodec.h"
 #include "formats/SlAnimAdapter.h"
 #include "formats/SlLlmCodec.h"
+#include "formats/SlLlmCodec.h"
 #ifdef UAC_ENABLE_GLTF
 #include "formats/CgltfAdapter.h"
 #endif
@@ -267,6 +268,33 @@ int main() {
     assert(validateAvatarDocument(slValidationDoc).empty());
     slValidationDoc.slAnimations[0].loopOutPoint=sl.duration+1.0f;
     assert(hasCode(validateAvatarDocument(slValidationDoc),"UAF071"));
+
+    std::vector<std::uint8_t> llmBytes;
+    auto u8=[&](std::uint8_t v){llmBytes.push_back(v);};
+    auto u16=[&](std::uint16_t v){u8(static_cast<std::uint8_t>(v));u8(static_cast<std::uint8_t>(v>>8));};
+    auto u32=[&](std::uint32_t v){for(int i=0;i<4;++i)u8(static_cast<std::uint8_t>(v>>(i*8)));};
+    auto f32=[&](float v){std::uint32_t u;std::memcpy(&u,&v,4);u32(u);};
+    auto v3=[&](float x,float y,float z){f32(x);f32(y);f32(z);};
+    auto v2=[&](float x,float y){f32(x);f32(y);};
+    const char magic[]="Linden Binary Mesh 1.0";
+    llmBytes.insert(llmBytes.end(),magic,magic+24);
+    u8(0);u8(0);v3(0,0,0);v3(0,0,0);u8(0);v3(1,1,1);u16(3);
+    v3(0,0,0);v3(1,0,0);v3(0,1,0);
+    v3(0,0,1);v3(0,0,1);v3(0,0,1);
+    v3(1,0,0);v3(1,0,0);v3(1,0,0);
+    v2(0.1f,0.2f);v2(0.9f,0.2f);v2(0.1f,0.8f);
+    u16(1);u16(0);u16(1);u16(2);
+    const char marker[]="End Morphs";
+    llmBytes.insert(llmBytes.end(),marker,marker+sizeof(marker)-1);
+    llmBytes.resize(llmBytes.size()+64-(sizeof(marker)-1),0);
+    u32(0);
+    SlLlmMeshData llmMesh;
+    assert(decodeSlLlm(llmBytes,llmMesh).success);
+    assert(llmMesh.positions.size()==3 && llmMesh.indices.size()==3);
+    assert(llmMesh.texCoords.size()==3 && std::abs(llmMesh.texCoords[2].y-0.8)<0.0001);
+    auto badLlm=llmBytes;badLlm.pop_back();assert(!decodeSlLlm(badLlm,llmMesh).success);
+    badLlm=llmBytes;badLlm[0]='X';assert(!decodeSlLlm(badLlm,llmMesh).success);
+
     std::cout << "UAF core tests passed\n";
     return 0;
 }
