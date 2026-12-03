@@ -6,6 +6,8 @@
 #include <fstream>
 #include <iterator>
 #include <sstream>
+#include <set>
+#include <limits>
 #include <utility>
 #include <vector>
 namespace uac {
@@ -35,11 +37,13 @@ std::vector<double> matrix(const Vec3& p){return {1,0,0,0,0,1,0,0,0,0,1,0,p.x,p.
 }
 BvhParseResult parseBvhText(const std::string& text,const BvhImportOptions& opt){
  BvhParseResult out; if(!std::isfinite(opt.unitScaleToMeters)||opt.unitScaleToMeters<=0){out.error="BVH unit scale must be finite and positive.";return out;}
+ if(text.size()>opt.maxInputBytes){out.error="BVH input exceeds the configured byte limit.";return out;}
  Tokenizer z(text); if(!z.expect("HIERARCHY",out.error))return out;
  if(!z.expect("ROOT",out.error))return out;
- std::vector<Node> nodes; std::size_t totalChannels=0;
+ std::vector<Node> nodes; std::size_t totalChannels=0; std::set<std::string> nodeNames;
  auto parseNode=[&](auto&& self,const std::string& name,const std::string& parent)->bool{
   if(nodes.size()>=opt.maxJoints){out.error="BVH joint limit exceeded.";return false;}
+  if(name.empty()||!nodeNames.insert(name).second){out.error="BVH joint names must be non-empty and unique.";return false;}
   Node n;n.name=name;n.parent=parent;const std::size_t idx=nodes.size();nodes.push_back(n);
   if(!z.expect("{",out.error))return false;
   while(z.has()&&z.t[z.p]!="}") {
@@ -47,7 +51,7 @@ BvhParseResult parseBvhText(const std::string& text,const BvhImportOptions& opt)
    if(key=="OFFSET"){double x,y,v;if(!z.number(x)||!z.number(y)||!z.number(v)){out.error="Invalid BVH OFFSET.";return false;}nodes[idx].offset={x,y,v};}
    else if(key=="CHANNELS"){double count;if(!z.number(count)||count<0||count>opt.maxChannelsPerJoint||std::floor(count)!=count){out.error="Invalid BVH channel count.";return false;}for(int c=0;c<static_cast<int>(count);++c){if(!z.has()){out.error="Truncated BVH CHANNELS.";return false;}auto ch=z.take();if(ch!="Xposition"&&ch!="Yposition"&&ch!="Zposition"&&ch!="Xrotation"&&ch!="Yrotation"&&ch!="Zrotation"){out.error="Unsupported BVH channel: "+ch;return false;}nodes[idx].channels.push_back(ch);nodes[idx].channelIndices.push_back(totalChannels++);}}
    else if(key=="JOINT"){if(!z.has()){out.error="Missing BVH joint name.";return false;}if(!self(self,z.take(),name))return false;}
-   else if(key=="End"){if(!z.expect("Site",out.error)||!z.expect("{",out.error))return false;Node end;end.name=name+"_EndSite";end.parent=name;double x,y,v;if(!z.expect("OFFSET",out.error)||!z.number(x)||!z.number(y)||!z.number(v)||!z.expect("}",out.error)){out.error="Invalid BVH End Site.";return false;}end.offset={x,y,v};nodes.push_back(end);}
+   else if(key=="End"){if(!z.expect("Site",out.error)||!z.expect("{",out.error))return false;if(nodes.size()>=opt.maxJoints){out.error="BVH joint limit exceeded by End Site.";return false;}Node end;end.name=name+"_EndSite";if(!nodeNames.insert(end.name).second){out.error="BVH End Site name collides with another joint.";return false;}end.parent=name;double x,y,v;if(!z.expect("OFFSET",out.error)||!z.number(x)||!z.number(y)||!z.number(v)||!z.expect("}",out.error)){out.error="Invalid BVH End Site.";return false;}end.offset={x,y,v};nodes.push_back(end);}
    else {out.error="Unexpected BVH hierarchy token: "+key;return false;}
   }
   return z.expect("}",out.error);
@@ -56,6 +60,7 @@ BvhParseResult parseBvhText(const std::string& text,const BvhImportOptions& opt)
  if(!z.expect("MOTION",out.error))return out;
  if(!z.expect("Frames:",out.error)){return out;}double frameCount;if(!z.number(frameCount)||frameCount<0||frameCount>opt.maxFrames||std::floor(frameCount)!=frameCount){out.error="Invalid BVH frame count.";return out;}
  if(!z.expect("Frame",out.error)||!z.expect("Time:",out.error))return out;double frameTime;if(!z.number(frameTime)||frameTime<=0){out.error="Invalid BVH frame time.";return out;}
+ if(totalChannels!=0 && static_cast<std::size_t>(frameCount)>opt.maxTotalMotionValues/totalChannels){out.error="BVH motion data exceeds the configured value limit.";return out;}
  out.skeleton.id="bvh:skeleton";out.skeleton.name="BVH Skeleton";out.skeleton.coordinateSystem=opt.coordinateSystem;out.skeleton.bindPoseDescription="BVH OFFSET hierarchy";
  for(const auto& n:nodes){Joint j;j.id="bvh:"+n.name;j.name=n.name;j.parentId=n.parent.empty()?"":"bvh:"+n.parent;j.localTransform=matrix({n.offset.x*opt.unitScaleToMeters,n.offset.y*opt.unitScaleToMeters,n.offset.z*opt.unitScaleToMeters});out.skeleton.joints.push_back(std::move(j));}
  out.animation.id="bvh:motion";out.animation.name="BVH Motion";out.animation.durationSeconds=frameCount>0?(frameCount-1)*frameTime:0;
